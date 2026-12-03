@@ -11,9 +11,29 @@
 <body>
   <main class="page">
     <article class="memory">
-      <figure class="photo">
-        <img id="couple-photo" src="./assets/couple.jpg" width="1706" height="1279" alt="我们在城堡前的合照">
-        <p id="photo-placeholder" class="photo-placeholder" hidden>合照待添加</p>
+      <figure class="photo" aria-label="我们的合照">
+        <div id="photo-track" class="photo-track" tabindex="0" role="group" aria-label="合照，可左右滑动或按方向键切换">
+          <div class="photo-slide">
+            <img src="./assets/couple.jpg" width="1706" height="1279" alt="我们在城堡前的合照">
+          </div>
+          <div class="photo-slide">
+            <img src="./assets/autumn-lake.jpg" width="1487" height="1280" alt="秋日湖畔，我们在树下一起自拍">
+          </div>
+          <div class="photo-slide">
+            <img src="./assets/canal.jpg" width="1280" height="1920" alt="我们穿着古装，在河边的长廊下合影">
+          </div>
+          <div class="photo-slide">
+            <img src="./assets/lamppost.jpg" width="1151" height="2048" alt="夜晚，我们在路灯两侧相对而笑">
+          </div>
+          <div class="photo-slide">
+            <img src="./assets/hands.jpg" width="1220" height="1628" alt="纪念日当天，两只画着笑脸的手牵在一起">
+          </div>
+        </div>
+        <figcaption id="photo-controls" class="photo-controls" hidden>
+          <button id="photo-prev" class="photo-step" type="button" aria-controls="photo-track" disabled>上一张</button>
+          <span id="photo-position" class="photo-position" aria-live="polite" aria-atomic="true"></span>
+          <button id="photo-next" class="photo-step" type="button" aria-controls="photo-track">下一张</button>
+        </figcaption>
       </figure>
 
       <div class="memory-content">

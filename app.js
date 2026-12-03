@@ -73,8 +73,6 @@ function msUntilBeijingMidnight(instant, today) {
   return DAY_MS - secondsSinceMidnight * 1000 - instant.getUTCMilliseconds();
 }
 
-const photo = document.querySelector("#couple-photo");
-const photoPlaceholder = document.querySelector("#photo-placeholder");
 const dateButton = document.querySelector("#date-button");
 const dates = document.querySelector("#dates");
 const dayPrefix = document.querySelector("#day-prefix");
@@ -85,15 +83,71 @@ const anniversaryLabel = document.querySelector("#anniversary-label");
 const anniversaryDate = document.querySelector("#anniversary-date");
 const anniversaryStatus = document.querySelector("#anniversary-status");
 
-function showPhotoPlaceholder() {
-  photo.hidden = true;
-  photoPlaceholder.hidden = false;
+function initPhotoGallery() {
+  const track = document.querySelector("#photo-track");
+  const slides = Array.from(track.children);
+  const controls = document.querySelector("#photo-controls");
+  const previous = document.querySelector("#photo-prev");
+  const next = document.querySelector("#photo-next");
+  const position = document.querySelector("#photo-position");
+
+  for (const slide of slides) {
+    const photo = slide.querySelector("img");
+    function showPlaceholder() {
+      const message = document.createElement("p");
+      message.className = "photo-placeholder";
+      message.textContent = "这张合照暂时无法显示";
+      photo.replaceWith(message);
+    }
+
+    photo.addEventListener("error", showPlaceholder, { once: true });
+    if (photo.complete && photo.naturalWidth === 0) showPlaceholder();
+  }
+
+  if (slides.length < 2) return;
+  controls.hidden = false;
+  let selected = -1;
+  let lastWidth = 0;
+
+  function updatePosition() {
+    const width = track.getBoundingClientRect().width;
+    if (!width) return;
+    if (width !== lastWidth) {
+      lastWidth = width;
+      // Keep the current photo in view after a rotation or window resize.
+      if (selected >= 0) track.scrollLeft = slides[selected].offsetLeft;
+    }
+    const nearest = Math.round(track.scrollLeft / width);
+    const index = Math.max(0, Math.min(slides.length - 1, nearest));
+    if (selected === index) return;
+    selected = index;
+    position.textContent = `${index + 1} / ${slides.length}`;
+    previous.disabled = index === 0;
+    next.disabled = index === slides.length - 1;
+  }
+
+  function goTo(index) {
+    if (!slides[index]) return;
+    track.scrollLeft = slides[index].offsetLeft;
+    updatePosition();
+  }
+
+  previous.addEventListener("click", () => goTo(selected - 1));
+  next.addEventListener("click", () => goTo(selected + 1));
+  track.addEventListener("scroll", updatePosition, { passive: true });
+  track.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      goTo(selected + (event.key === "ArrowLeft" ? -1 : 1));
+    }
+  });
+  window.addEventListener("resize", updatePosition);
+  window.addEventListener("pageshow", updatePosition);
+  updatePosition();
 }
 
-photo.addEventListener("error", showPhotoPlaceholder, { once: true });
-if (photo.complete && photo.naturalWidth === 0) {
-  showPhotoPlaceholder();
-}
+initPhotoGallery();
 
 dateButton.addEventListener("click", () => {
   const expanded = dates.hidden;
