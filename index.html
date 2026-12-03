@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fae2cc">
+  <title>我们的纪念日</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <article class="memory">
+      <figure class="photo">
+        <img id="couple-photo" src="./assets/couple.jpg" width="1706" height="1279" alt="我们在城堡前的合照">
+        <p id="photo-placeholder" class="photo-placeholder" hidden>合照待添加</p>
+      </figure>
+
+      <div class="memory-content">
+        <h1 class="day-count" aria-live="polite" aria-atomic="true">
+          <span id="day-prefix" class="day-prefix">在一起第</span>
+          <span class="day-value">
+            <span id="day-number" class="day-number">—</span>
+            <span class="day-unit">天</span>
+          </span>
+        </h1>
+
+        <div class="actions">
+          <button id="date-button" class="action action-secondary" type="button"
+            aria-expanded="false" aria-controls="dates">查看日期</button>
+          <a class="action action-primary" href="https://lexstark335-ctrl.github.io/NFS-sunset-nextV2/">玩 Sunset 赛车</a>
+        </div>
+
+        <section id="dates" class="dates" aria-label="纪念日日期" hidden>
+          <dl>
+            <div class="date-row">
+              <dt>起始日</dt>
+              <dd><time id="start-date"></time></dd>
+            </div>
+            <div class="date-row">
+              <dt>今天</dt>
+              <dd>
+                <time id="today-date"></time>
+                <span class="date-note">北京时间</span>
+              </dd>
+            </div>
+            <div class="date-row">
+              <dt id="anniversary-label">下一次周年</dt>
+              <dd>
+                <time id="anniversary-date"></time>
+                <strong id="anniversary-status" class="date-note anniversary-status"></strong>
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <noscript><p class="date-note">启用 JavaScript 后即可查看天数和日期。</p></noscript>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

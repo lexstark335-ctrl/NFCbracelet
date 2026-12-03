@@ -1,0 +1,24 @@
+# NFCbracelet
+
+打开手链网址即可查看合照和纪念日天数。「查看日期」展开起始日、北京时间的今天和周年倒计时。「玩 Sunset 赛车」在当前标签页打开游戏。
+
+## 本地预览
+
+可以直接在浏览器打开 `index.html`，也可以在 `NFCbracelet` 文件夹内用 Python 启动本地预览。
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+打开 [本地预览](http://127.0.0.1:8000/) 即可查看。如果从仓库的上一级目录运行同一命令，打开 [项目子路径](http://127.0.0.1:8000/NFCbracelet/)。
+
+## 更新合照或日期
+
+- 将 JPEG 原图保存为 `assets/couple.jpg`，刷新页面即可按原比例显示合照。若更换了照片内容，可以同步更新 `index.html` 中图片的描述和宽高。
+- 在 `app.js` 的 `START_DATE` 修改年、月、日。起始日是第 1 天，页面按北京时间零点更新。
+
+## 发布并写入手链
+
+仓库用 `main` 保存源码。分支发布时，在 GitHub 仓库的 **Settings → Pages** 中选择 **Deploy from a branch**、`gh-pages` 和 `/(root)`。以后修改照片或页面时，将 `main` 的更新同步到 `gh-pages` 即可重新部署。
+
+部署成功后，从 **Settings → Pages → Visit site** 打开站点，复制实际可从手机访问的 HTTPS 地址。在 NFC Tools 中选择 **Write → Add a record → URL / URI**，填入这一条网址并写到贴纸。用手机碰手链，打开提示，实测照片、日期和赛车入口。
