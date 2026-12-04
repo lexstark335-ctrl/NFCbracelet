@@ -4,6 +4,7 @@ import argparse
 import concurrent.futures
 import hashlib
 import json
+import os
 import re
 import secrets
 import subprocess
@@ -214,6 +215,26 @@ class Phone:
             if PACKAGE + "/" in matches:
                 raise CheckFailure("album claimed another project's link or an APK download")
 
+    def verify_live_domain(self):
+        host = "lexstark335-ctrl.github.io"
+        with urllib.request.urlopen("https://" + host + "/.well-known/assetlinks.json", timeout=20) as response:
+            published = json.load(response)
+            assert response.status == 200 and response.headers.get_content_type() == "application/json"
+            assert response.geturl() == "https://" + host + "/.well-known/assetlinks.json"
+        expected = json.loads((Path(__file__).resolve().parents[1] / "app-links/assetlinks.json").read_text())[0]
+        assert expected in published
+        self.sh("pm", "verify-app-links", "--re-verify", PACKAGE)
+        def verified():
+            state = self.sh("pm", "get-app-links", PACKAGE)
+            (self.evidence / "app-links-state.txt").write_text(state)
+            return re.search(r"(?m)^\s*" + re.escape(host) + r": verified\s*$", state)
+        wait_for("Android did not verify the live association", verified, timeout=150, interval=3)
+        url = "https://" + host + "/NFCbracelet/"
+        result = self.sh("am", "start", "-W", "-a", "android.intent.action.VIEW",
+                         "-c", "android.intent.category.BROWSABLE", "-d", url)
+        assert PACKAGE in result, "Android did not open the album by default: " + result
+        self.web_item("我们的合照")
+
     def checkpoint(self, name):
         labels = self.last_labels
         (self.evidence / (self.serial + "-" + name + ".json")).write_text(
@@ -369,6 +390,9 @@ def perform(args):
         record("fresh offline gallery showed the original photo, gallery controls and Beijing dates")
         a.bracelet_links()
         record("HTTPS VIEW and legacy NFC intents opened the gallery; game and APK URLs were excluded")
+        if os.environ.get("HEARTPAIR_VERIFY_DOMAIN") == "1":
+            a.verify_live_domain()
+            record("Android verified the public domain and opened the original HTTPS URL with no package specified")
         a_code, b_code = parallel(a.own_code, b.own_code)
         if a_code == b_code:
             raise CheckFailure("two installations produced the same public code")

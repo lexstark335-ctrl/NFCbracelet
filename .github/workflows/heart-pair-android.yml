@@ -11,6 +11,11 @@ on:
       - '.github/workflows/heart-pair-android.yml'
       - 'downloads/HeartPair.apk'
   workflow_dispatch:
+    inputs:
+      verify_domain:
+        description: Verify the live domain association on Android with Google APIs
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -74,6 +79,8 @@ jobs:
       - name: Exercise lock-screen delivery on two Android devices
         env:
           HEARTPAIR_EVIDENCE: ${{ runner.temp }}/heartpair-evidence
+          HEARTPAIR_VERIFY_DOMAIN: ${{ inputs.verify_domain && '1' || '0' }}
+          EMULATOR_IMAGE: ${{ inputs.verify_domain && 'system-images;android-35;google_apis;x86_64' || 'system-images;android-35;default;x86_64' }}
         run: bash mobile/heartpair/ci/emulator.sh downloads/HeartPair.apk
       - name: Save device test results
         if: always()
