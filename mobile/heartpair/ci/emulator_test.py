@@ -173,6 +173,10 @@ class Phone:
         if self.find(ident="back_home") is not None:
             self.tap("back_home")
 
+    def capture_album(self, name):
+        png = subprocess.check_output(["adb", "-s", self.serial, "exec-out", "screencap", "-p"], timeout=20)
+        (self.evidence / (name + ".png")).write_bytes(png)
+
     def album_checks(self):
         self.sh("svc", "wifi", "disable")
         self.sh("svc", "data", "disable")
@@ -180,9 +184,11 @@ class Phone:
             # Rerender from a cold start with external connectivity disabled.
             self.sh("am", "force-stop", PACKAGE)
             self.open()
-            self.web_item("我们在城堡前的合照")
+            self.web_item("我们的合照")
+            self.capture_album("offline-castle")
             self.web_item("下一张", click=True)
             self.web_item("2 / 5")
+            self.capture_album("offline-autumn")
             self.web_item("上一张", click=True)
             self.web_item("1 / 5")
             self.web_item("查看日期", click=True)
@@ -200,7 +206,7 @@ class Phone:
             launch = self.sh("am", "start", "-W", "-a", action, "-d", url, "-p", PACKAGE)
             if "Error" in launch or "unable to resolve" in launch:
                 raise CheckFailure("bracelet dispatch failed for " + action)
-            self.web_item("我们在城堡前的合照")
+            self.web_item("我们的合照")
         for sibling in ("https://lexstark335-ctrl.github.io/NFS-sunset-nextV2/",
                         url + "downloads/HeartPair.apk"):
             matches = self.sh("cmd", "package", "query-activities", "--brief", "-a",
