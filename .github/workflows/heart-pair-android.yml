@@ -1,0 +1,40 @@
+name: Partner heartbeat Android
+on:
+  push:
+    branches: [android-heartbeat-app]
+    paths:
+      - 'mobile/heartpair/**'
+      - '.github/workflows/heart-pair-android.yml'
+      - 'downloads/HeartPair.apk'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check Android build tools
+        run: |
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" || ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]]; then
+            sdkmanager "build-tools;35.0.0" "platforms;android-35"
+          fi
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" version
+      - name: Compile and align the native app
+        if: hashFiles('mobile/heartpair/android/src/**/MainActivity.java') != ''
+        run: bash mobile/heartpair/build-apk.sh
+      - name: Verify release signature
+        if: hashFiles('downloads/HeartPair.apk') != ''
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs downloads/HeartPair.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging downloads/HeartPair.apk | head -12
+      - name: Archive the aligned input for release signing
+        if: hashFiles('mobile/heartpair/out/HeartPair-unsigned.apk') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: heartpair-unsigned
+          path: mobile/heartpair/out/HeartPair-unsigned.apk
+          retention-days: 7
