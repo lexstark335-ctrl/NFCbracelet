@@ -1,0 +1,45 @@
+name: Publish HeartPair APK
+on:
+  push:
+    branches: [main]
+    paths: ['downloads/HeartPair.apk']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check signature and publish the versioned APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          apk=downloads/HeartPair.apk
+          sdk_bin="$ANDROID_HOME/build-tools/35.0.0"
+          "$sdk_bin/apksigner" verify --verbose --print-certs "$apk"
+          version=$("$sdk_bin/aapt" dump badging "$apk" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]
+          tag="heartpair-v$version"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "两个人的心动 $version · Android" --notes "两部安卓手机安装同一个 APK，互换配对码并开启接收。点「心动 💓」即可向对方发出一次通知。"
+          fi
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/HeartPair.apk"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/public-release.apk"
+          cmp "$apk" "$RUNNER_TEMP/public-release.apk"
+          sha256sum "$RUNNER_TEMP/public-release.apk"
+          echo "Public GitHub Release download verified: $url"
+      - name: Verify the HTTPS file on the bracelet's site
+        run: |
+          page="https://lexstark335-ctrl.github.io/NFCbracelet/downloads/HeartPair.apk"
+          for attempt in {1..36}; do
+            if curl -fLsS --max-time 12 "$page?verify=$GITHUB_SHA" -o "$RUNNER_TEMP/pages.apk" && cmp -s downloads/HeartPair.apk "$RUNNER_TEMP/pages.apk"; then
+              echo "Public Pages APK matches the signed release: $page"
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1

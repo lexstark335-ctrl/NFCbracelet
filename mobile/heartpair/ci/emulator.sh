@@ -11,7 +11,16 @@ tools_dir="$sdk/cmdline-tools/latest/bin"
 export PATH="$tools_dir:$sdk/platform-tools:$sdk/emulator:$PATH"
 for tool in adb sdkmanager avdmanager python3; do command -v "$tool" >/dev/null; done
 if [[ ! -c /dev/kvm ]]; then echo "No KVM device; two hardware-accelerated emulators are required." >&2; exit 2; fi
-if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  # Keep access for both virtual phones if udev reapplies the runner's defaults.
+  runner_group=$(id -gn)
+  printf 'KERNEL=="kvm", GROUP="%s", MODE="0660", OPTIONS+="static_node=kvm"\n' "$runner_group" | sudo tee /etc/udev/rules.d/99-heartpair-kvm.rules >/dev/null
+  sudo udevadm control --reload-rules
+  sudo udevadm trigger --name-match=kvm
+  sudo udevadm settle
+  sudo chgrp "$runner_group" /dev/kvm
+  sudo chmod g+rw /dev/kvm
+elif [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
 evidence=${HEARTPAIR_EVIDENCE:-"$PWD/heartpair-evidence"}
@@ -47,6 +56,7 @@ adb start-server
 for port in 5554 5556; do
   name="heartpair-$port"
   echo no | avdmanager create avd --name "$name" --package "$image" --device pixel_2 > "$evidence/avd-$port.log" 2>&1 || { cat "$evidence/avd-$port.log"; exit 2; }
+  emulator -accel-check
   # Explicit geometry keeps the UI stable across SDK releases; separate AVDs keep keys and data independent.
   emulator -avd "$name" -port "$port" -accel on -cores 2 -memory 2048 -no-window -no-audio \
     -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none \
