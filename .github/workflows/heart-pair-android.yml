@@ -57,3 +57,21 @@ jobs:
           for i in range(0, len(data), 1024):
               print("HEARTPACK", i, data[i:i+1024])
           PY
+  paired-phones:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise lock-screen delivery on two Android devices
+        env:
+          HEARTPAIR_EVIDENCE: ${{ runner.temp }}/heartpair-evidence
+        run: bash mobile/heartpair/ci/emulator.sh downloads/HeartPair.apk
+      - name: Save device test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-device-check
+          path: ${{ runner.temp }}/heartpair-evidence
+          retention-days: 5

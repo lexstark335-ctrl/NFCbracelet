@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Exercise the installed release APK against its actual public relay on two independent AVDs."""
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import re
+import secrets
+import subprocess
+import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+PACKAGE = "io.sunset.heartpair"
+ACTIVITY = PACKAGE + "/.MainActivity"
+PIN = "2468"  # Disposable AVDs only.
+CODE = re.compile(r"HP1-[A-Za-z0-9_-]{100,190}")
+
+
+class CheckFailure(RuntimeError):
+    pass
+
+
+def wait_for(reason, predicate, timeout=40, interval=0.7):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        value = predicate()
+        if value:
+            return value
+        time.sleep(interval)
+    raise CheckFailure(reason)
+
+
+def relay_probe():
+    """Establish runner-side DNS/TLS, publish and replay-read separately from emulator evidence."""
+    topic = "hpdiag_" + secrets.token_hex(16)
+    root = "https://ntfy.sh/" + topic
+    token = "ci-" + secrets.token_hex(12)
+    phase = "GET health"
+    try:
+        with urllib.request.urlopen("https://ntfy.sh/v1/health", timeout=12) as resp:
+            if resp.status != 200:
+                raise ValueError("HTTP " + str(resp.status))
+        phase = "POST disposable probe"
+        req = urllib.request.Request(root, data=token.encode(), headers={"X-Firebase": "no"})
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            if resp.status // 100 != 2:
+                raise ValueError("HTTP " + str(resp.status))
+        phase = "GET cached probe"
+        with urllib.request.urlopen(root + "/json?poll=1&since=5m", timeout=12) as resp:
+            messages = [json.loads(line) for line in resp if line.strip()]
+        if not any(msg.get("message") == token for msg in messages):
+            raise ValueError("published message absent")
+        return {"passed": True, "details": "ntfy.sh health, HTTPS publish, and cached read succeeded from runner"}
+    except urllib.error.HTTPError as exc:
+        details = "HTTP {} {}".format(exc.code, exc.read(260).decode(errors="replace").strip())
+    except Exception as exc:
+        details = type(exc).__name__ + ": " + str(exc)
+    return {"passed": False, "details": phase + " — " + details.replace(topic, "[temporary topic]")}
+
+
+class Phone:
+    def __init__(self, serial, evidence):
+        self.serial = serial
+        self.evidence = evidence
+        self.last_labels = []
+
+    def adb(self, *args, timeout=25):
+        p = subprocess.run(["adb", "-s", self.serial, *args], capture_output=True, timeout=timeout)
+        if p.returncode:
+            msg = (p.stderr + p.stdout).decode(errors="replace").strip()[-900:]
+            raise CheckFailure(self.serial + " adb: " + CODE.sub("[code]", msg))
+        return p.stdout.decode(errors="replace").strip()
+
+    def sh(self, *args, timeout=25):
+        return self.adb("shell", *args, timeout=timeout)
+
+    def key(self, name):
+        self.sh("input", "keyevent", name)
+
+    def prepare(self, apk):
+        self.sh("wm", "size", "840x1600")
+        self.sh("wm", "density", "270")
+        for name in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+            self.sh("settings", "put", "global", name, "0")
+        self.sh("settings", "put", "system", "screen_off_timeout", "600000")
+        self.sh("settings", "put", "secure", "lock_screen_lock_after_timeout", "0")
+        self.sh("settings", "put", "secure", "show_ime_with_hard_keyboard", "0")
+        self.key("KEYCODE_WAKEUP")
+        self.sh("wm", "dismiss-keyguard")
+        self.sh("locksettings", "set-pin", PIN)
+        installed = self.adb("install", "--no-streaming", "-r", str(apk), timeout=100)
+        if "Success" not in installed:
+            raise CheckFailure(self.serial + " APK install returned " + installed)
+        self.open()
+
+    def open(self):
+        self.sh("am", "start", "-W", "-n", ACTIVITY)
+
+    def ui(self):
+        output = self.sh("uiautomator dump --compressed /data/local/tmp/heartpair-ui.xml >/dev/null"
+                         " && cat /data/local/tmp/heartpair-ui.xml", timeout=23)
+        try:
+            nodes = list(ET.fromstring(output).iter("node"))
+        except ET.ParseError:
+            return []
+        self.last_labels = [CODE.sub("[code]", n.get("text", "")) for n in nodes if n.get("text")]
+        return nodes
+
+    @staticmethod
+    def bounds(node):
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+        if match:
+            x1, y1, x2, y2 = map(int, match.groups())
+            if x2 > x1 and y2 > y1:
+                return (x1 + x2) // 2, (y1 + y2) // 2
+        return None
+
+    def find(self, ident=None, text=None):
+        for n in self.ui():
+            if ident and not n.get("resource-id", "").endswith("/" + ident):
+                continue
+            if text and text not in n.get("text", ""):
+                continue
+            if self.bounds(n):
+                return n
+        return None
+
+    def tap(self, ident=None, text=None, timeout=24):
+        def target():
+            node = self.find(ident=ident, text=text)
+            return self.bounds(node) if node is not None else None
+        x, y = wait_for(self.serial + " missing UI " + str(ident or text), target, timeout)
+        self.sh("input", "tap", str(x), str(y))
+
+    def text(self, ident):
+        node = self.find(ident=ident)
+        return node.get("text", "") if node is not None else ""
+
+    def checkpoint(self, name):
+        labels = self.last_labels
+        (self.evidence / (self.serial + "-" + name + ".json")).write_text(
+            json.dumps(labels, ensure_ascii=False, indent=2), encoding="utf8")
+
+    def own_code(self):
+        self.tap("copy")
+        self.tap("peer")
+        self.key("KEYCODE_PASTE")
+        def read_code():
+            candidate = self.text("peer")
+            return candidate if CODE.fullmatch(candidate) else ""
+        code = wait_for(self.serial + " copy/paste of public pairing code failed", read_code, 20)
+        # Reopen the setup form with its local identity intact and a fresh empty text field.
+        self.sh("am", "force-stop", PACKAGE)
+        self.open()
+        return code
+
+    def bind(self, code):
+        self.tap("peer")
+        self.sh("input", "text", code)
+        self.tap("connect")
+        self.tap(text="同意配对")
+        wait_for(self.serial + " did not pair", lambda: self.text("pair_note").startswith("已在本机配对"))
+        self.checkpoint("paired")
+
+    def notification(self, ident):
+        keys = self.sh("cmd", "notification", "list").splitlines()
+        needle = "|" + PACKAGE + "|" + str(ident) + "|"
+        return next((line.strip() for line in keys if needle in line), "")
+
+    def enable(self, first=False):
+        self.tap("listen", text="开启接收")
+        if first:
+            self.tap("permission_allow_button")
+        wait_for(self.serial + " foreground notification missing", lambda: self.notification(1))
+        wait_for(self.serial + " listen switch did not change", lambda: self.text("listen") == "暂停接收")
+        self.checkpoint("receive-enabled")
+
+    def connected(self):
+        def up():
+            label = self.text("receive_state")
+            return "已连接" in label
+        try:
+            wait_for(self.serial + " has no confirmed connection to the APK's public ntfy.sh stream", up, 65)
+        except CheckFailure as failure:
+            raise CheckFailure(str(failure) + " — UI " + " | ".join(self.last_labels)) from failure
+
+    def pause(self):
+        self.tap("listen", text="暂停接收")
+        wait_for(self.serial + " failed to remove the foreground notification", lambda: not self.notification(1))
+        wait_for(self.serial + " failed to show paused state", lambda: "已暂停" in self.text("receive_state"))
+
+    def is_locked(self):
+        policy = self.sh("dumpsys", "window", "policy")
+        keyguard = policy.partition("KeyguardServiceDelegate")[2]
+        if re.search(r"(?m)^\s*showing=true\b", keyguard):
+            return True
+        trust = self.sh("dumpsys", "trust")
+        return bool(re.search(r"\bdeviceLocked=(?:1|true)\b", trust))
+
+    def asleep(self):
+        power = self.sh("dumpsys", "power")
+        return bool(re.search(r"mWakefulness(?:Raw)?=(?:Asleep|Dozing)|Display Power: state=OFF", power))
+
+    def lock_in_background(self):
+        self.key("KEYCODE_HOME")
+        def home_active():
+            activities = self.sh("dumpsys", "activity", "activities")
+            lines = [line for line in activities.splitlines()
+                     if "topResumedActivity=" in line or "mResumedActivity:" in line]
+            return bool(lines) and all(PACKAGE not in line for line in lines)
+        wait_for(self.serial + " activity failed to move to background", home_active)
+        self.key("KEYCODE_SLEEP")
+        wait_for(self.serial + " screen failed to turn off", self.asleep)
+        wait_for(self.serial + " keyguard failed to lock", self.is_locked)
+        if not self.notification(1):
+            raise CheckFailure(self.serial + " receiver service notification disappeared after HOME + lock")
+
+    def unlock(self):
+        self.key("KEYCODE_WAKEUP")
+        self.sh("wm", "dismiss-keyguard")
+        if self.is_locked():
+            time.sleep(1)
+            self.sh("input", "text", PIN)
+            self.key("KEYCODE_ENTER")
+        wait_for(self.serial + " failed to unlock local test PIN", lambda: not self.is_locked())
+        self.open()
+
+    def send(self):
+        self.tap("send")
+
+    def ack(self):
+        wait_for(self.serial + " sender UI never received a signed acknowledgement",
+                 lambda: "对方应用已收到" in self.text("status"), 65)
+        self.checkpoint("ack")
+
+    def assert_no_heart(self, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if self.notification(2):
+                raise CheckFailure(self.serial + " displayed a heartbeat while paused or replayed one on resume")
+            time.sleep(0.8)
+
+
+def parallel(*jobs):
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        pending = [pool.submit(job) for job in jobs]
+        return [future.result() for future in pending]
+
+
+def perform(args):
+    args.evidence.mkdir(parents=True, exist_ok=True)
+    report = {"apk_sha256": hashlib.sha256(args.apk.read_bytes()).hexdigest(),
+              "environment": "two Android virtual devices, release APK, public ntfy.sh", "checks": []}
+    def record(name):
+        report["checks"].append(name)
+        print("PASS", name, flush=True)
+    a = Phone("emulator-5554", args.evidence)
+    b = Phone("emulator-5556", args.evidence)
+    try:
+        report["host_public_relay"] = relay_probe()
+        print("Runner relay probe:", report["host_public_relay"], flush=True)
+        parallel(lambda: a.prepare(args.apk), lambda: b.prepare(args.apk))
+        record("signed APK installed and launched on both independent devices")
+        a_code, b_code = parallel(a.own_code, b.own_code)
+        if a_code == b_code:
+            raise CheckFailure("two installations produced the same public code")
+        parallel(lambda: a.bind(b_code), lambda: b.bind(a_code))
+        record("two distinct public codes exchanged and explicit pairing confirmed in both UIs")
+        parallel(lambda: a.enable(True), lambda: b.enable(True))
+        record("both users granted the notification permission and enabled a visible foreground receiver")
+        parallel(a.connected, b.connected)
+        record("both APKs connected to their public relay subscriptions")
+        if a.notification(2) or b.notification(2):
+            raise CheckFailure("unexpected pre-existing heartbeat notification")
+        b.lock_in_background()
+        a.send()
+        wait_for("B did not post a heartbeat notification while locked", lambda: b.notification(2), 65)
+        if not b.is_locked():
+            raise CheckFailure("B keyguard was unlocked before receipt")
+        a.ack()
+        record("A to B: HOME then screen-off/PIN-locked B posted heartbeat notification; A received app acknowledgement")
+        b.unlock()
+        a.pause()
+        b.send()
+        wait_for("paused test requires a relay-accepted send", lambda: "已提交" in b.text("status"))
+        a.assert_no_heart(5)
+        if "对方应用已收到" in b.text("status"):
+            raise CheckFailure("paused A unexpectedly acknowledged B")
+        a.enable()
+        a.connected()
+        a.assert_no_heart(5)
+        if "对方应用已收到" in b.text("status"):
+            raise CheckFailure("resumed A acknowledged a message sent during pause")
+        record("paused A neither notified nor acknowledged, including after explicitly resuming")
+        a.lock_in_background()
+        b.send()
+        wait_for("A did not post a heartbeat notification while locked", lambda: a.notification(2), 65)
+        if not a.is_locked():
+            raise CheckFailure("A keyguard was unlocked before receipt")
+        b.ack()
+        record("B to A: HOME then screen-off/PIN-locked A posted heartbeat notification; B received app acknowledgement")
+        report["passed"] = True
+    except Exception as exc:
+        report["passed"] = False
+        report["failure"] = CODE.sub("[code]", str(exc))
+        print("FAIL", report["failure"], flush=True)
+        for phone in (a, b):
+            phone.checkpoint("last-ui")
+        raise
+    finally:
+        (args.evidence / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                                                 encoding="utf8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apk", type=Path, required=True)
+    parser.add_argument("--evidence", type=Path, required=True)
+    perform(parser.parse_args())
