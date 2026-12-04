@@ -92,12 +92,12 @@ class Phone:
         self.sh("wm", "density", "270")
         for name in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
             self.sh("settings", "put", "global", name, "0")
-        self.sh("settings", "put", "system", "screen_off_timeout", "600000")
+        self.sh("svc", "power", "stayon", "true")
+        self.sh("settings", "put", "system", "screen_off_timeout", "1800000")
         self.sh("settings", "put", "secure", "lock_screen_lock_after_timeout", "0")
         self.sh("settings", "put", "secure", "show_ime_with_hard_keyboard", "0")
         self.key("KEYCODE_WAKEUP")
         self.sh("wm", "dismiss-keyguard")
-        self.sh("locksettings", "set-pin", PIN)
         installed = self.adb("install", "--no-streaming", "-r", str(apk), timeout=100)
         if "Success" not in installed:
             raise CheckFailure(self.serial + " APK install returned " + installed)
@@ -216,6 +216,10 @@ class Phone:
         return bool(re.search(r"mWakefulness(?:Raw)?=(?:Asleep|Dozing)|Display Power: state=OFF", power))
 
     def lock_in_background(self):
+        # Only introduce a secure lock once pairing has finished. Some Android
+        # builds immediately lock after the new credential has been committed.
+        self.sh("locksettings", "set-pin", PIN)
+        self.sh("svc", "power", "stayon", "false")
         self.key("KEYCODE_HOME")
         def home_active():
             activities = self.sh("dumpsys", "activity", "activities")
@@ -245,6 +249,8 @@ class Phone:
         self.sh("wm", "dismiss-keyguard")
         if self.is_locked():
             time.sleep(1)
+            self.sh("input", "swipe", "420", "1370", "420", "350", "280")
+            time.sleep(0.5)
             self.sh("input", "text", PIN)
             self.key("KEYCODE_ENTER")
         wait_for(self.serial + " failed to unlock local test PIN", lambda: not self.is_locked())
@@ -340,6 +346,7 @@ def perform(args):
         print("FAIL", report["failure"], flush=True)
         for phone in (a, b):
             phone.checkpoint("last-ui")
+            print(phone.serial, "last screen:", " | ".join(phone.last_labels)[:550], flush=True)
         raise
     finally:
         (args.evidence / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
