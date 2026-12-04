@@ -49,7 +49,7 @@ for port in 5554 5556; do
   echo no | avdmanager create avd --name "$name" --package "$image" --device pixel_2 > "$evidence/avd-$port.log" 2>&1 || { cat "$evidence/avd-$port.log"; exit 2; }
   # Explicit geometry keeps the UI stable across SDK releases; separate AVDs keep keys and data independent.
   emulator -avd "$name" -port "$port" -accel on -cores 2 -memory 2048 -no-window -no-audio \
-    -no-snapshot -no-boot-anim -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none \
+    -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none \
     > "$evidence/emulator-$port.log" 2>&1 &
   pids+=("$!")
 done

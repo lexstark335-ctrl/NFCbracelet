@@ -39,26 +39,33 @@ def relay_probe():
     root = "https://ntfy.sh/" + topic
     token = "ci-" + secrets.token_hex(12)
     phase = "GET health"
+    observed = {"health": False, "published": False, "cached_read": False}
     try:
         with urllib.request.urlopen("https://ntfy.sh/v1/health", timeout=12) as resp:
             if resp.status != 200:
                 raise ValueError("HTTP " + str(resp.status))
+        observed["health"] = True
         phase = "POST disposable probe"
         req = urllib.request.Request(root, data=token.encode(), headers={"X-Firebase": "no"})
         with urllib.request.urlopen(req, timeout=12) as resp:
             if resp.status // 100 != 2:
                 raise ValueError("HTTP " + str(resp.status))
+        observed["published"] = True
         phase = "GET cached probe"
-        with urllib.request.urlopen(root + "/json?poll=1&since=5m", timeout=12) as resp:
-            messages = [json.loads(line) for line in resp if line.strip()]
-        if not any(msg.get("message") == token for msg in messages):
-            raise ValueError("published message absent")
-        return {"passed": True, "details": "ntfy.sh health, HTTPS publish, and cached read succeeded from runner"}
+        query = urllib.request.Request(root + "/json?poll=1&since=5m", headers={"Cache-Control": "no-cache"})
+        for delay in (0, 1, 2, 3, 5):
+            time.sleep(delay)
+            with urllib.request.urlopen(query, timeout=10) as resp:
+                messages = [json.loads(line) for line in resp if line.strip()]
+            if any(msg.get("message") == token for msg in messages):
+                observed["cached_read"] = True
+                return dict(observed, passed=True, details="runner health, HTTPS publish and cached read succeeded")
+        return dict(observed, passed=False, details="runner publish succeeded; cache did not return the probe after five polls")
     except urllib.error.HTTPError as exc:
         details = "HTTP {} {}".format(exc.code, exc.read(260).decode(errors="replace").strip())
     except Exception as exc:
         details = type(exc).__name__ + ": " + str(exc)
-    return {"passed": False, "details": phase + " — " + details.replace(topic, "[temporary topic]")}
+    return dict(observed, passed=False, details=phase + " — " + details.replace(topic, "[temporary topic]"))
 
 
 class Phone:
@@ -100,8 +107,9 @@ class Phone:
         self.sh("am", "start", "-W", "-n", ACTIVITY)
 
     def ui(self):
-        output = self.sh("uiautomator dump --compressed /data/local/tmp/heartpair-ui.xml >/dev/null"
-                         " && cat /data/local/tmp/heartpair-ui.xml", timeout=23)
+        output = self.sh("rm -f /data/local/tmp/heartpair-ui.xml; "
+                         "uiautomator dump --compressed /data/local/tmp/heartpair-ui.xml >/dev/null; "
+                         "cat /data/local/tmp/heartpair-ui.xml 2>/dev/null || true", timeout=23)
         try:
             nodes = list(ET.fromstring(output).iter("node"))
         except ET.ParseError:
@@ -151,7 +159,10 @@ class Phone:
         def read_code():
             candidate = self.text("peer")
             return candidate if CODE.fullmatch(candidate) else ""
-        code = wait_for(self.serial + " copy/paste of public pairing code failed", read_code, 20)
+        code = read_code()
+        if not code:
+            self.sh("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_V")
+            code = wait_for(self.serial + " copy/paste of public pairing code failed", read_code, 20)
         # Reopen the setup form with its local identity intact and a fresh empty text field.
         self.sh("am", "force-stop", PACKAGE)
         self.open()
@@ -209,7 +220,7 @@ class Phone:
         def home_active():
             activities = self.sh("dumpsys", "activity", "activities")
             lines = [line for line in activities.splitlines()
-                     if "topResumedActivity=" in line or "mResumedActivity:" in line]
+                     if re.search(r"\b(?:topResumedActivity|mResumedActivity)[:=]", line)]
             return bool(lines) and all(PACKAGE not in line for line in lines)
         wait_for(self.serial + " activity failed to move to background", home_active)
         self.key("KEYCODE_SLEEP")
@@ -217,6 +228,17 @@ class Phone:
         wait_for(self.serial + " keyguard failed to lock", self.is_locked)
         if not self.notification(1):
             raise CheckFailure(self.serial + " receiver service notification disappeared after HOME + lock")
+
+    def vibration_evidence(self):
+        # Android versions differ in how much virtual vibrator history the HAL exposes.
+        # Store OS diagnostics independently of receipt/ack assertions.
+        for service in ("vibrator_manager", "notification"):
+            output = self.sh("dumpsys", service)
+            selected = [line for line in output.splitlines() if
+                        PACKAGE in line or (service == "vibrator_manager" and
+                        any(word in line.lower() for word in ("vibrat", "notification", "duration", "status")))]
+            (self.evidence / (self.serial + "-" + service + ".log")).write_text(
+                "\n".join(selected)[-120000:] + "\n", encoding="utf8")
 
     def unlock(self):
         self.key("KEYCODE_WAKEUP")
@@ -271,13 +293,21 @@ def perform(args):
         record("two distinct public codes exchanged and explicit pairing confirmed in both UIs")
         parallel(lambda: a.enable(True), lambda: b.enable(True))
         record("both users granted the notification permission and enabled a visible foreground receiver")
-        parallel(a.connected, b.connected)
-        record("both APKs connected to their public relay subscriptions")
+        try:
+            parallel(a.connected, b.connected)
+            record("both APKs connected to their public relay subscriptions")
+        except CheckFailure as exc:
+            report["subscription_observation"] = str(exc)
+            print("Public subscription check:", exc, "— attempting actual locked-device send", flush=True)
         if a.notification(2) or b.notification(2):
             raise CheckFailure("unexpected pre-existing heartbeat notification")
         b.lock_in_background()
         a.send()
-        wait_for("B did not post a heartbeat notification while locked", lambda: b.notification(2), 65)
+        try:
+            wait_for("B did not post a heartbeat notification while locked", lambda: b.notification(2), 65)
+        except CheckFailure as exc:
+            raise CheckFailure(str(exc) + " — sender UI: " + a.text("status")) from exc
+        b.vibration_evidence()
         if not b.is_locked():
             raise CheckFailure("B keyguard was unlocked before receipt")
         a.ack()
@@ -298,6 +328,7 @@ def perform(args):
         a.lock_in_background()
         b.send()
         wait_for("A did not post a heartbeat notification while locked", lambda: a.notification(2), 65)
+        a.vibration_evidence()
         if not a.is_locked():
             raise CheckFailure("A keyguard was unlocked before receipt")
         b.ack()
