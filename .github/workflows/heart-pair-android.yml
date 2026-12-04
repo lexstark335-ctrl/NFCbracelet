@@ -35,6 +35,11 @@ jobs:
           mkdir "$RUNNER_TEMP/heart-protocol"
           javac --release 8 -encoding UTF-8 -d "$RUNNER_TEMP/heart-protocol" android/src/io/sunset/heartpair/Protocol.java checks/ProtocolCheck.java
           java -cp "$RUNNER_TEMP/heart-protocol" io.sunset.heartpair.ProtocolCheck
+      - name: Render the website and bundled album across Beijing midnight
+        run: |
+          python3 -m venv "$RUNNER_TEMP/heart-web-check"
+          "$RUNNER_TEMP/heart-web-check/bin/pip" install --quiet playwright==1.55.0
+          "$RUNNER_TEMP/heart-web-check/bin/python" mobile/heartpair/checks/gallery_web.py
       - name: Compile and align the native app
         run: bash mobile/heartpair/build-apk.sh
       - name: Match the checked-in APK to this app version
