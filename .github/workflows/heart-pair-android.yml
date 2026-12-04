@@ -23,6 +23,12 @@ jobs:
             sdkmanager "build-tools;35.0.0" "platforms;android-35"
           fi
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" version
+      - name: Exercise pairing, receipts, freshness and replay checks
+        run: |
+          cd mobile/heartpair
+          mkdir "$RUNNER_TEMP/heart-protocol"
+          javac --release 8 -encoding UTF-8 -d "$RUNNER_TEMP/heart-protocol" android/src/io/sunset/heartpair/Protocol.java checks/ProtocolCheck.java
+          java -cp "$RUNNER_TEMP/heart-protocol" io.sunset.heartpair.ProtocolCheck
       - name: Compile and align the native app
         if: hashFiles('mobile/heartpair/android/src/**/MainActivity.java') != ''
         run: bash mobile/heartpair/build-apk.sh
@@ -30,7 +36,7 @@ jobs:
         if: hashFiles('downloads/HeartPair.apk') != ''
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs downloads/HeartPair.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging downloads/HeartPair.apk | head -12
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging downloads/HeartPair.apk | sed -n '1,15p'
       - name: Archive the aligned input for release signing
         if: hashFiles('mobile/heartpair/out/HeartPair-unsigned.apk') != ''
         uses: actions/upload-artifact@v4
@@ -38,3 +44,14 @@ jobs:
           name: heartpair-unsigned
           path: mobile/heartpair/out/HeartPair-unsigned.apk
           retention-days: 7
+      - name: Export the public unsigned APK for offline signing
+        if: hashFiles('downloads/HeartPair.apk') == ''
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, pathlib
+          apk = pathlib.Path('mobile/heartpair/out/HeartPair-unsigned.apk').read_bytes()
+          print("HEARTPACK_SHA256", hashlib.sha256(apk).hexdigest())
+          data = base64.b64encode(apk).decode("ascii")
+          for i in range(0, len(data), 1024):
+              print("HEARTPACK", i, data[i:i+1024])
+          PY

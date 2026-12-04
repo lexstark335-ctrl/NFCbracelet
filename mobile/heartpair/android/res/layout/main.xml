@@ -1,0 +1,36 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screen" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="#FFF8F2">
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:padding="24dp">
+        <TextView style="@style/BodyText" android:text="两个人的心动" android:textColor="#652D38"
+            android:textSize="30sp" android:textStyle="bold" android:layout_marginTop="24dp"/>
+        <TextView android:id="@+id/pair_note" style="@style/BodyText"/>
+        <Button android:id="@+id/copy" style="@style/ActionButton" android:text="复制我的配对码"/>
+        <LinearLayout android:id="@+id/setup" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <EditText android:id="@+id/peer" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="56dp" android:layout_marginTop="12dp" android:textSize="16sp"
+                android:inputType="textNoSuggestions" android:maxLength="220" android:singleLine="true"
+                android:hint="在这里粘贴对方的配对码"/>
+            <Button android:id="@+id/connect" style="@style/ActionButton" android:text="与对方配对"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/paired" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone">
+            <Button android:id="@+id/send" style="@style/ActionButton" android:layout_marginTop="18dp"
+                android:minHeight="80dp" android:textSize="24sp" android:textStyle="bold"
+                android:textColor="#FFFFFF" android:backgroundTint="#9D3E50" android:text="心动 💓"/>
+            <TextView android:id="@+id/status" style="@style/BodyText"
+                android:accessibilityLiveRegion="polite" android:layout_marginTop="8dp"/>
+            <TextView android:id="@+id/receive_state" style="@style/BodyText"
+                android:textStyle="bold" android:layout_marginTop="12dp"/>
+            <Button android:id="@+id/listen" style="@style/ActionButton" android:text="开启接收"/>
+            <TextView style="@style/BodyText" android:layout_marginTop="8dp"
+                android:text="两台手机都开启接收后，可以锁屏或切换应用。通知栏会显示接收状态，你可以随时暂停。"/>
+            <Button android:id="@+id/settings" style="@style/ActionButton" android:text="心动通知设置"/>
+            <Button android:id="@+id/unpair" style="@style/ActionButton" android:text="解除配对"/>
+        </LinearLayout>
+        <TextView android:id="@+id/problem" style="@style/BodyText" android:textColor="#963E35"
+            android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"/>
+    </LinearLayout>
+</ScrollView>

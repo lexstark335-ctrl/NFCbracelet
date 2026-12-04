@@ -1,0 +1,27 @@
+<resources>
+    <style name="HeartTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFF8F2</item>
+        <item name="android:colorAccent">#9D3E50</item>
+        <item name="android:statusBarColor">#FFF8F2</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#35282A</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+    <style name="BodyText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">#65474B</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+    </style>
+    <style name="ActionButton" parent="android:style/Widget.Material.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">#652D38</item>
+        <item name="android:backgroundTint">#F6DEE0</item>
+    </style>
+</resources>
