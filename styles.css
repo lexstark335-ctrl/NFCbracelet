@@ -260,6 +260,17 @@ body {
   background: #f7cece;
 }
 
+.action-heart[aria-disabled="true"] { opacity: 0.65; }
+.heart-link:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: var(--accent);
+  font-size: 0.9rem;
+  text-underline-offset: 0.2em;
+}
+
 .action:focus-visible {
   outline: 2px solid #652c24;
   outline-offset: 3px;

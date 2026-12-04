@@ -21,14 +21,13 @@ const weekday = new Intl.DateTimeFormat("zh-CN", {
 });
 
 function beijingParts(instant) {
-  const parts = Object.fromEntries(
-    beijingClock.formatToParts(instant).map(({ type, value }) => [type, value]),
-  );
+  const parts = {};
+  for (const part of beijingClock.formatToParts(instant)) parts[part.type] = part.value;
   return {
     year: Number(parts.year),
     month: Number(parts.month),
     day: Number(parts.day),
-    hour: Number(parts.hour),
+    hour: Number(parts.hour) % 24,
     minute: Number(parts.minute),
     second: Number(parts.second),
   };
@@ -43,11 +42,11 @@ function dateSummary(today) {
   const todayDay = calendarDay(today);
   const startDay = calendarDay(START_DATE);
   let anniversaryYear = Math.max(today.year, START_DATE.year + 1);
-  let anniversaryDay = calendarDay({ ...START_DATE, year: anniversaryYear });
+  let anniversaryDay = calendarDay(Object.assign({}, START_DATE, { year: anniversaryYear }));
 
   if (anniversaryDay < todayDay) {
     anniversaryYear += 1;
-    anniversaryDay = calendarDay({ ...START_DATE, year: anniversaryYear });
+    anniversaryDay = calendarDay(Object.assign({}, START_DATE, { year: anniversaryYear }));
   }
 
   return {
@@ -155,21 +154,31 @@ function initHeartbeat() {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let animation;
 
-  button.addEventListener("click", () => {
-    let feedback = "心动啦！当前浏览器仅显示爱心。";
-    if (typeof navigator.vibrate === "function") {
-      let accepted;
-      try {
-        accepted = navigator.vibrate(150);
-      } catch {
-        accepted = false;
-      }
-      feedback = accepted ? "怦，心动了一下！" : "心动啦！这次未能启动振动。";
-    }
-    status.textContent = feedback;
+  const label = document.querySelector("#heart-label");
+  if (window.location.origin === "https://appassets.androidplatform.net") {
+    label.textContent = "心动";
+    button.href = "./heart";
+    document.querySelector("#pair-link").hidden = false;
+    window.updateHeartPairStatus = (message, enabled) => {
+      status.textContent = message;
+      button.setAttribute("aria-disabled", String(!enabled));
+    };
+  } else if (/Android/i.test(navigator.userAgent)) {
+    const download = "https://lexstark335-ctrl.github.io/NFCbracelet/downloads/HeartPair.apk";
+    button.href = "intent://lexstark335-ctrl.github.io/NFCbracelet/#Intent;scheme=https;" +
+      "package=io.sunset.heartpair;S.browser_fallback_url=" + encodeURIComponent(download) + ";end";
+    document.querySelector("#install-link").hidden = false;
+  } else {
+    label.textContent = "下载心动安卓 App";
+  }
 
+  button.addEventListener("click", (event) => {
+    if (button.getAttribute("aria-disabled") === "true") {
+      event.preventDefault();
+      return;
+    }
     if (!reducedMotion.matches && typeof icon.animate === "function") {
-      animation?.cancel();
+      if (animation) animation.cancel();
       animation = icon.animate(
         [
           { transform: "scale(1)" },
