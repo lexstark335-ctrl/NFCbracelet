@@ -37,6 +37,8 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs downloads/HeartPair.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging downloads/HeartPair.apk | sed -n '1,15p'
+      - name: Check the production relay with an isolated test message
+        run: python3 mobile/heartpair/checks/relay_smoke.py
       - name: Archive the aligned input for release signing
         if: hashFiles('mobile/heartpair/out/HeartPair-unsigned.apk') != ''
         uses: actions/upload-artifact@v4
