@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.sunset.heartpair",
+      "sha256_cert_fingerprints": [
+        "9E:59:E7:4B:D9:43:93:39:57:F6:56:70:F3:93:7A:13:B5:F6:D8:B4:CC:93:32:73:86:B7:C7:E7:24:BD:CA:22"
+      ]
+    }
+  }
+]

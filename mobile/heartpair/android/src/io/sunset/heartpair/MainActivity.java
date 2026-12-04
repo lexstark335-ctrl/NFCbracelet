@@ -15,6 +15,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.view.View;
+import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -31,11 +32,14 @@ public final class MainActivity extends Activity implements SharedPreferences.On
     private Button listen, send;
     private EditText peer;
     private boolean visible;
+    private WebView gallery;
+    private View pairing;
+    private AlbumPage album;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        setContentView(R.layout.main);
-        View screen = findViewById(R.id.screen);
+        setContentView(R.layout.home);
+        View screen = findViewById(R.id.root);
         if (Build.VERSION.SDK_INT >= 35) {
             screen.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars()
@@ -54,12 +58,53 @@ public final class MainActivity extends Activity implements SharedPreferences.On
         listen = findViewById(R.id.listen);
         send = findViewById(R.id.send);
         peer = findViewById(R.id.peer);
+        gallery = findViewById(R.id.gallery);
+        pairing = findViewById(R.id.screen);
+        album = new AlbumPage(this, gallery);
+        findViewById(R.id.back_home).setOnClickListener(v -> showPairing(false));
+        showPairing(saved != null && saved.getBoolean("pairing"));
         findViewById(R.id.copy).setOnClickListener(v -> copy());
         findViewById(R.id.connect).setOnClickListener(v -> confirmPair());
         send.setOnClickListener(v -> sendHeart());
         listen.setOnClickListener(v -> toggle());
         findViewById(R.id.settings).setOnClickListener(v -> openSettings());
         findViewById(R.id.unpair).setOnClickListener(v -> unpair());
+    }
+
+    void showPairing(boolean show) {
+        pairing.setVisibility(show ? View.VISIBLE : View.GONE);
+        gallery.setVisibility(show ? View.GONE : View.VISIBLE);
+        if (!show) {
+            View focus = getCurrentFocus();
+            if (focus != null) getSystemService(android.view.inputmethod.InputMethodManager.class)
+                    .hideSoftInputFromWindow(focus.getWindowToken(), 0);
+            gallery.requestFocus();
+        }
+    }
+
+    void albumHeart() {
+        if (device.paired()) sendHeart();
+        else {
+            showPairing(true);
+            problem.setText("先和对方交换配对码，配对后就能发送心动。");
+        }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) ||
+                android.nfc.NfcAdapter.ACTION_NDEF_DISCOVERED.equals(intent.getAction())) showPairing(false);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("pairing", pairing.getVisibility() == View.VISIBLE);
+    }
+
+    @Override public void onBackPressed() {
+        if (pairing.getVisibility() == View.VISIBLE) showPairing(false);
+        else super.onBackPressed();
     }
 
     @Override public void onStart() {
@@ -71,8 +116,14 @@ public final class MainActivity extends Activity implements SharedPreferences.On
 
     @Override public void onResume() {
         super.onResume();
+        album.resume();
         if (device.enabled() && !Notices.canListen(this)) pauseListening();
         render();
+    }
+
+    @Override protected void onPause() {
+        gallery.onPause();
+        super.onPause();
     }
 
     @Override public void onStop() {
@@ -197,17 +248,23 @@ public final class MainActivity extends Activity implements SharedPreferences.On
                 device.sendResult(session, id, accepted);
             });
             render();
-        } catch (Exception failure) { problem.setText("未能发送，请再试一次。"); }
+        } catch (Exception failure) {
+            problem.setText("未能发送，请再试一次。");
+            album.showStatus("未能发送，请再试一次。", true);
+        }
     }
 
-    private void render() {
+    void render() {
         handler.removeCallbacks(tick);
         boolean paired = device.paired();
         findViewById(R.id.setup).setVisibility(paired ? View.GONE : View.VISIBLE);
         findViewById(R.id.paired).setVisibility(paired ? View.VISIBLE : View.GONE);
         note.setText(paired ? "已在本机配对。对方也需要你的配对码，你仍可在这里复制。"
                 : "把你的配对码发给对方，再粘贴对方发来的码。请通过你们信任的私聊交换。");
-        if (!paired) return;
+        if (!paired) {
+            album.showStatus("首次使用，请先与对方配对。", true);
+            return;
+        }
         boolean enabled = device.enabled();
         receive.setText(enabled ? (ReceiveService.running
                 ? "后台接收：" + device.prefs.getString("link", "正在连接") : "后台接收：等待服务启动，可点按重新开启")
@@ -226,6 +283,7 @@ public final class MainActivity extends Activity implements SharedPreferences.On
             else text = enabled ? "已提交，等待对方应用回执…" : "已提交。开启本机接收可查看对方回执。";
         }
         status.setText(text);
+        album.showStatus(text, send.isEnabled());
         if (visible && (enabled || (!state.isEmpty() && age <= Protocol.TTL_SECONDS)))
             handler.postDelayed(tick, 1500);
     }

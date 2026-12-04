@@ -1,8 +1,12 @@
 name: Partner heartbeat Android
 on:
   push:
-    branches: [main, android-heartbeat-app]
+    branches: [main, 'android-*']
     paths:
+      - 'index.html'
+      - 'app.js'
+      - 'styles.css'
+      - 'assets/**'
       - 'mobile/heartpair/**'
       - '.github/workflows/heart-pair-android.yml'
       - 'downloads/HeartPair.apk'
@@ -13,6 +17,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 18
+    outputs:
+      matching: ${{ steps.version.outputs.matching }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +37,13 @@ jobs:
           java -cp "$RUNNER_TEMP/heart-protocol" io.sunset.heartpair.ProtocolCheck
       - name: Compile and align the native app
         run: bash mobile/heartpair/build-apk.sh
+      - name: Match the checked-in APK to this app version
+        id: version
+        run: |
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          compiled=$("$aapt" dump badging mobile/heartpair/out/HeartPair-unsigned.apk | sed -n '1p')
+          signed=$("$aapt" dump badging downloads/HeartPair.apk | sed -n '1p')
+          if [[ "$compiled" == "$signed" ]]; then echo 'matching=true' >> "$GITHUB_OUTPUT"; fi
       - name: Verify release signature
         if: hashFiles('downloads/HeartPair.apk') != ''
         run: |
@@ -45,6 +58,8 @@ jobs:
           path: mobile/heartpair/out/HeartPair-unsigned.apk
           retention-days: 7
   paired-phones:
+    needs: build
+    if: needs.build.outputs.matching == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:

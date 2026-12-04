@@ -3,7 +3,8 @@
     android:fillViewport="true" android:background="#FFF8F2">
     <LinearLayout android:orientation="vertical" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:padding="24dp">
-        <TextView style="@style/BodyText" android:text="两个人的心动" android:textColor="#652D38"
+        <Button android:id="@+id/back_home" style="@style/ActionButton" android:text="返回相册"/>
+        <TextView style="@style/BodyText" android:text="配对与接收" android:textColor="#652D38"
             android:textSize="30sp" android:textStyle="bold" android:layout_marginTop="24dp"/>
         <TextView android:id="@+id/pair_note" style="@style/BodyText"/>
         <Button android:id="@+id/copy" style="@style/ActionButton" android:text="复制我的配对码"/>

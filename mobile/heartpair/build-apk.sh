@@ -13,10 +13,13 @@ test -f "$platform_jar" && test -x "$build_tools/d8" || {
 }
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
-mkdir -p "$work/gen" "$work/classes" "$work/dex" "$project_dir/out"
+mkdir -p "$work/gen" "$work/classes" "$work/dex" "$work/site/assets" "$project_dir/out"
+site_root="$(cd "$project_dir/../.." && pwd)"
+cp "$site_root/index.html" "$site_root/styles.css" "$site_root/app.js" "$work/site/"
+cp "$site_root/assets/"*.jpg "$work/site/assets/"
 "$build_tools/aapt2" compile --dir "$project_dir/android/res" -o "$work/resources.zip"
 "$build_tools/aapt2" link -I "$platform_jar" --manifest "$project_dir/android/AndroidManifest.xml" \
-    --java "$work/gen" --auto-add-overlay -o "$work/base.apk" "$work/resources.zip"
+    --java "$work/gen" --auto-add-overlay -A "$work/site" -o "$work/base.apk" "$work/resources.zip"
 mapfile -d '' sources < <(find "$project_dir/android/src" "$work/gen" -name '*.java' -print0)
 javac --release 8 -encoding UTF-8 -classpath "$platform_jar" -d "$work/classes" "${sources[@]}"
 jar cf "$work/classes.jar" -C "$work/classes" .
