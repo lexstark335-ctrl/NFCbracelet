@@ -147,7 +147,43 @@ function initPhotoGallery() {
   updatePosition();
 }
 
+function initHeartbeat() {
+  const button = document.querySelector("#heartbeat-button");
+  if (!button) return;
+  const icon = button.querySelector(".heart-icon");
+  const status = document.querySelector("#heartbeat-status");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let animation;
+
+  button.addEventListener("click", () => {
+    let feedback = "心动啦！当前浏览器仅显示爱心。";
+    if (typeof navigator.vibrate === "function") {
+      let accepted;
+      try {
+        accepted = navigator.vibrate(150);
+      } catch {
+        accepted = false;
+      }
+      feedback = accepted ? "怦，心动了一下！" : "心动啦！这次未能启动振动。";
+    }
+    status.textContent = feedback;
+
+    if (!reducedMotion.matches && typeof icon.animate === "function") {
+      animation?.cancel();
+      animation = icon.animate(
+        [
+          { transform: "scale(1)" },
+          { transform: "scale(1.3)", offset: 0.35 },
+          { transform: "scale(1)" },
+        ],
+        { duration: 380, easing: "ease-in-out" },
+      );
+    }
+  });
+}
+
 initPhotoGallery();
+initHeartbeat();
 
 dateButton.addEventListener("click", () => {
   const expanded = dates.hidden;
