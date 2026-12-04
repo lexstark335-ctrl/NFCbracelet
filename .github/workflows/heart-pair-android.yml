@@ -1,7 +1,7 @@
 name: Partner heartbeat Android
 on:
   push:
-    branches: [android-heartbeat-app]
+    branches: [main, android-heartbeat-app]
     paths:
       - 'mobile/heartpair/**'
       - '.github/workflows/heart-pair-android.yml'
@@ -30,7 +30,6 @@ jobs:
           javac --release 8 -encoding UTF-8 -d "$RUNNER_TEMP/heart-protocol" android/src/io/sunset/heartpair/Protocol.java checks/ProtocolCheck.java
           java -cp "$RUNNER_TEMP/heart-protocol" io.sunset.heartpair.ProtocolCheck
       - name: Compile and align the native app
-        if: hashFiles('mobile/heartpair/android/src/**/MainActivity.java') != ''
         run: bash mobile/heartpair/build-apk.sh
       - name: Verify release signature
         if: hashFiles('downloads/HeartPair.apk') != ''
@@ -40,23 +39,11 @@ jobs:
       - name: Check the production relay with an isolated test message
         run: python3 mobile/heartpair/checks/relay_smoke.py
       - name: Archive the aligned input for release signing
-        if: hashFiles('mobile/heartpair/out/HeartPair-unsigned.apk') != ''
         uses: actions/upload-artifact@v4
         with:
           name: heartpair-unsigned
           path: mobile/heartpair/out/HeartPair-unsigned.apk
           retention-days: 7
-      - name: Export the public unsigned APK for offline signing
-        if: hashFiles('downloads/HeartPair.apk') == ''
-        run: |
-          python3 - <<'PY'
-          import base64, hashlib, pathlib
-          apk = pathlib.Path('mobile/heartpair/out/HeartPair-unsigned.apk').read_bytes()
-          print("HEARTPACK_SHA256", hashlib.sha256(apk).hexdigest())
-          data = base64.b64encode(apk).decode("ascii")
-          for i in range(0, len(data), 1024):
-              print("HEARTPACK", i, data[i:i+1024])
-          PY
   paired-phones:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
