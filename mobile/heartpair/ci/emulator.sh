@@ -77,4 +77,8 @@ for index in 0 1; do
   done
   echo "$serial booted"
 done
-python3 -u "$script_dir/emulator_test.py" --apk "$apk" --evidence "$evidence" 2>&1 | tee "$evidence/test.log"
+previous="$work/HeartPair-1.0.apk"
+curl --fail --location --silent --show-error --retry 3 \
+  "https://github.com/lexstark335-ctrl/NFCbracelet/releases/download/heartpair-v1.0/HeartPair.apk" -o "$previous"
+echo "8e74bbb742055c10a067b74f18e41f1aa93fe3e3f3b2b8f9b05ab325793a2110  $previous" | sha256sum --check
+python3 -u "$script_dir/emulator_test.py" --apk "$apk" --previous-apk "$previous" --evidence "$evidence" 2>&1 | tee "$evidence/test.log"

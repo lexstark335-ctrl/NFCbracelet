@@ -114,7 +114,8 @@ class Phone:
             nodes = list(ET.fromstring(output).iter("node"))
         except ET.ParseError:
             return []
-        self.last_labels = [CODE.sub("[code]", n.get("text", "")) for n in nodes if n.get("text")]
+        self.last_labels = [CODE.sub("[code]", n.get("text") or n.get("content-desc") or "")
+                            for n in nodes if n.get("text") or n.get("content-desc")]
         return nodes
 
     @staticmethod
@@ -147,12 +148,73 @@ class Phone:
         node = self.find(ident=ident)
         return node.get("text", "") if node is not None else ""
 
+    def web_item(self, text, click=False, exact=False):
+        """Use the release WebView's accessibility nodes, including links below the fold."""
+        for forward in [True, True, True, False, False, False, False]:
+            for node in self.ui():
+                labels = [node.get("text", "").strip(), node.get("content-desc", "").strip()]
+                bounds = self.bounds(node)
+                matches = (any(label in (text, text + " 💓") for label in labels) if exact
+                           else any(text in label for label in labels))
+                if matches and bounds and 20 < bounds[1] < 1565:
+                    if click:
+                        self.sh("input", "tap", str(bounds[0]), str(bounds[1]))
+                    return
+            start, end = ("1250", "590") if forward else ("520", "1210")
+            self.sh("input", "swipe", "417", start, "417", end, "275")
+        raise CheckFailure(self.serial + " cannot find album item " + text + " — " + " | ".join(self.last_labels))
+
+    def settings(self):
+        if self.find(ident="copy") is None:
+            self.web_item("配对与接收", click=True)
+            wait_for("pairing settings failed to open", lambda: self.find(ident="copy") is not None)
+
+    def album(self):
+        if self.find(ident="back_home") is not None:
+            self.tap("back_home")
+
+    def album_checks(self):
+        self.sh("svc", "wifi", "disable")
+        self.sh("svc", "data", "disable")
+        try:
+            # Rerender from a cold start with external connectivity disabled.
+            self.sh("am", "force-stop", PACKAGE)
+            self.open()
+            self.web_item("我们在城堡前的合照")
+            self.web_item("下一张", click=True)
+            self.web_item("2 / 5")
+            self.web_item("上一张", click=True)
+            self.web_item("1 / 5")
+            self.web_item("查看日期", click=True)
+            self.web_item("2026年3月18日")
+            self.web_item("星期三")
+            self.web_item("收起日期", click=True)
+        finally:
+            self.sh("svc", "wifi", "enable")
+            self.sh("svc", "data", "enable")
+
+    def bracelet_links(self):
+        url = "https://lexstark335-ctrl.github.io/NFCbracelet/"
+        for action in ("android.intent.action.VIEW", "android.nfc.action.NDEF_DISCOVERED"):
+            self.settings()
+            launch = self.sh("am", "start", "-W", "-a", action, "-d", url, "-p", PACKAGE)
+            if "Error" in launch or "unable to resolve" in launch:
+                raise CheckFailure("bracelet dispatch failed for " + action)
+            self.web_item("我们在城堡前的合照")
+        for sibling in ("https://lexstark335-ctrl.github.io/NFS-sunset-nextV2/",
+                        url + "downloads/HeartPair.apk"):
+            matches = self.sh("cmd", "package", "query-activities", "--brief", "-a",
+                              "android.intent.action.VIEW", "-d", sibling, "-p", PACKAGE)
+            if PACKAGE + "/" in matches:
+                raise CheckFailure("album claimed another project's link or an APK download")
+
     def checkpoint(self, name):
         labels = self.last_labels
         (self.evidence / (self.serial + "-" + name + ".json")).write_text(
             json.dumps(labels, ensure_ascii=False, indent=2), encoding="utf8")
 
     def own_code(self):
+        self.settings()
         self.tap("copy")
         self.tap("peer")
         self.key("KEYCODE_PASTE")
@@ -169,6 +231,7 @@ class Phone:
         return code
 
     def bind(self, code):
+        self.settings()
         self.tap("peer")
         self.sh("input", "text", code)
         self.tap("connect")
@@ -182,6 +245,7 @@ class Phone:
         return next((line.strip() for line in keys if needle in line), "")
 
     def enable(self, first=False):
+        self.settings()
         self.tap("listen", text="开启接收")
         if first:
             self.tap("permission_allow_button")
@@ -190,6 +254,7 @@ class Phone:
         self.checkpoint("receive-enabled")
 
     def connected(self):
+        self.settings()
         def up():
             label = self.text("receive_state")
             return "已连接" in label
@@ -199,6 +264,7 @@ class Phone:
             raise CheckFailure(str(failure) + " — UI " + " | ".join(self.last_labels)) from failure
 
     def pause(self):
+        self.settings()
         self.tap("listen", text="暂停接收")
         wait_for(self.serial + " failed to remove the foreground notification", lambda: not self.notification(1))
         wait_for(self.serial + " failed to show paused state", lambda: "已暂停" in self.text("receive_state"))
@@ -257,9 +323,11 @@ class Phone:
         self.open()
 
     def send(self):
-        self.tap("send")
+        self.album()
+        self.web_item("心动", click=True, exact=True)
 
     def ack(self):
+        self.settings()
         wait_for(self.serial + " sender UI never received a signed acknowledgement",
                  lambda: "对方应用已收到" in self.text("status"), 65)
         self.checkpoint("ack")
@@ -290,8 +358,11 @@ def perform(args):
     try:
         report["host_public_relay"] = relay_probe()
         print("Runner relay probe:", report["host_public_relay"], flush=True)
-        parallel(lambda: a.prepare(args.apk), lambda: b.prepare(args.apk))
-        record("signed APK installed and launched on both independent devices")
+        parallel(lambda: a.prepare(args.apk), lambda: b.prepare(args.previous_apk))
+        a.album_checks()
+        record("fresh offline gallery showed the original photo, gallery controls and Beijing dates")
+        a.bracelet_links()
+        record("HTTPS VIEW and legacy NFC intents opened the gallery; game and APK URLs were excluded")
         a_code, b_code = parallel(a.own_code, b.own_code)
         if a_code == b_code:
             raise CheckFailure("two installations produced the same public code")
@@ -299,6 +370,16 @@ def perform(args):
         record("two distinct public codes exchanged and explicit pairing confirmed in both UIs")
         parallel(lambda: a.enable(True), lambda: b.enable(True))
         record("both users granted the notification permission and enabled a visible foreground receiver")
+        upgraded = b.adb("install", "--no-streaming", "-r", str(args.apk), timeout=100)
+        if "Success" not in upgraded:
+            raise CheckFailure("upgrade failed: " + upgraded)
+        b.open()
+        b.settings()
+        if not b.text("pair_note").startswith("已在本机配对"):
+            raise CheckFailure("upgrading 1.0 lost the stored pairing")
+        if b.text("listen") == "开启接收":
+            b.enable()
+        record("1.0 upgraded in place and retained the existing partner and notification permission")
         try:
             parallel(a.connected, b.connected)
             record("both APKs connected to their public relay subscriptions")
@@ -321,6 +402,7 @@ def perform(args):
         b.unlock()
         a.pause()
         b.send()
+        b.settings()
         wait_for("paused test requires a relay-accepted send", lambda: "已提交" in b.text("status"))
         a.assert_no_heart(5)
         if "对方应用已收到" in b.text("status"):
@@ -356,5 +438,6 @@ def perform(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apk", type=Path, required=True)
+    parser.add_argument("--previous-apk", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, required=True)
     perform(parser.parse_args())
