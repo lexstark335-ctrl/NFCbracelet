@@ -19,6 +19,7 @@ import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Switch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -70,6 +71,15 @@ public final class MainActivity extends Activity implements SharedPreferences.On
         send.setOnClickListener(v -> sendHeart());
         listen.setOnClickListener(v -> toggle());
         findViewById(R.id.settings).setOnClickListener(v -> openSettings());
+        Switch vibrationMode = findViewById(R.id.compat_vibration);
+        vibrationMode.setChecked(HeartVibration.compatibility(this));
+        vibrationMode.setOnCheckedChangeListener((button, enabled) -> HeartVibration.setCompatibility(this, enabled));
+        TextView vibrationResult = findViewById(R.id.vibration_result);
+        findViewById(R.id.test_vibration).setOnClickListener(v -> {
+            String reason = HeartVibration.request(this);
+            vibrationResult.setText(reason == null
+                    ? "已请求本机轻振一次。如果没有感觉，请检查系统的通知振动强度。" : reason);
+        });
         findViewById(R.id.unpair).setOnClickListener(v -> unpair());
     }
 

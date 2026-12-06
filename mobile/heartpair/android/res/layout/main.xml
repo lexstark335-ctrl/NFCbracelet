@@ -28,11 +28,18 @@
             <Button android:id="@+id/listen" style="@style/ActionButton" android:text="开启接收"/>
             <TextView style="@style/BodyText" android:layout_marginTop="8dp"
                 android:text="两台手机都开启接收后，可以锁屏或切换应用。通知栏会显示接收状态，你可以随时暂停。"/>
-            <Button android:id="@+id/settings" style="@style/ActionButton" android:text="心动通知设置"/>
             <Button android:id="@+id/unpair" style="@style/ActionButton" android:text="解除配对"/>
         </LinearLayout>
         <TextView android:id="@+id/problem" style="@style/BodyText" android:textColor="#963E35"
             android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"/>
+        <Switch android:id="@+id/compat_vibration" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="52dp" android:textSize="16sp"
+            android:textColor="#652D38" android:text="兼容振动（仅振动）"/>
+        <TextView style="@style/BodyText" android:text="若收到心动通知却没有振感，可在接收方开启，让 App 请求一次短振。"/>
+        <Button android:id="@+id/test_vibration" style="@style/ActionButton" android:text="测试本机振动"/>
+        <TextView android:id="@+id/vibration_result" style="@style/BodyText"
+            android:accessibilityLiveRegion="polite"/>
+        <Button android:id="@+id/settings" style="@style/ActionButton" android:text="心动通知设置"/>
         <Button android:id="@+id/check_update" style="@style/ActionButton" android:text="检查更新"/>
     </LinearLayout>
 </ScrollView>

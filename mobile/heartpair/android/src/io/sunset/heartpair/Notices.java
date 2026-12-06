@@ -56,12 +56,18 @@ final class Notices {
     }
 
     static void heart(Context c) {
-        Notification note = new Notification.Builder(c, HEART).setSmallIcon(R.drawable.ic_heart)
+        Notification.Builder note = new Notification.Builder(c, HEART).setSmallIcon(R.drawable.ic_heart)
                 .setContentTitle("收到一份心动").setContentText("对方轻轻点了你一下。")
                 .setContentIntent(open(c)).setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setWhen(System.currentTimeMillis()).setShowWhen(true).build();
-        c.getSystemService(NotificationManager.class).notify(HEART_ID, note);
+                .setWhen(System.currentTimeMillis()).setShowWhen(true);
+        boolean direct = HeartVibration.compatibility(c);
+        if (direct) {
+            // Silence this child only. The explicit notification-usage pulse supplies the feedback once.
+            note.setGroup("heart_compat").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
+        }
+        c.getSystemService(NotificationManager.class).notify(HEART_ID, note.build());
+        if (direct) HeartVibration.request(c);
     }
 
     static void clearHeart(Context c) {
