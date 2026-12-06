@@ -1,0 +1,79 @@
+name: Open HeartPair from Android Chrome
+on:
+  push:
+    branches: [main, 'android-*']
+    paths:
+      - 'open-app/**'
+      - 'mobile/heartpair/android/AndroidManifest.xml'
+      - 'mobile/heartpair/ci/browser_launch.py'
+      - '.github/workflows/heartpair-browser.yml'
+      - 'downloads/HeartPair.apk'
+  workflow_dispatch:
+    inputs:
+      live_site:
+        description: Use the deployed Pages site instead of this checkout
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare the two app versions
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 https://github.com/lexstark335-ctrl/NFCbracelet/releases/download/heartpair-v1.4/HeartPair.apk -o "$RUNNER_TEMP/previous.apk"
+          echo "da29639f772e7c88c485d28caced105b6df3f679d8bd3f1dd8f8f6a8e6c8b8c1  $RUNNER_TEMP/previous.apk" | sha256sum -c
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$tools/aapt" ]]; then sdkmanager 'build-tools;35.0.0' 'platforms;android-35'; fi
+          if "$tools/aapt" dump xmltree downloads/HeartPair.apk AndroidManifest.xml | grep 'android:scheme.*"heartpair"' > /dev/null; then
+            cp downloads/HeartPair.apk "$RUNNER_TEMP/current.apk"
+            "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/current.apk"
+            echo "Testing the checked-in release binary"
+          else
+            bash mobile/heartpair/build-apk.sh
+            keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storepass ephemeral -keypass ephemeral -alias test -dname CN=BrowserTest -keyalg RSA -validity 1
+            "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:ephemeral --out "$RUNNER_TEMP/current.apk" mobile/heartpair/out/HeartPair-unsigned.apk
+            echo "Testing a disposable signing of this checkout"
+          fi
+          "$tools/aapt" dump xmltree "$RUNNER_TEMP/current.apk" AndroidManifest.xml | grep 'android:scheme.*"heartpair"'
+          sha256sum "$RUNNER_TEMP/current.apk"
+          mkdir "$RUNNER_TEMP/previous-web"
+          for file in index.html app.js; do
+            curl --fail --silent --show-error --location --retry 3 "https://raw.githubusercontent.com/lexstark335-ctrl/NFCbracelet/553549befaf8afd3cead3d3b827e5afe70328669/$file" -o "$RUNNER_TEMP/previous-web/$file"
+          done
+          python3 -m venv "$RUNNER_TEMP/browser-test"
+          "$RUNNER_TEMP/browser-test/bin/pip" install --quiet playwright==1.55.0
+      - name: Enable KVM for the Android emulator
+        run: |
+          runner_group=$(id -gn)
+          printf 'KERNEL=="kvm", GROUP="%s", MODE="0660", OPTIONS+="static_node=kvm"\n' "$runner_group" | sudo tee /etc/udev/rules.d/99-heartpair-browser-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          sudo chgrp "$runner_group" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+      - name: Tap the website in the emulator's Chrome browser
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          HEARTPAIR_LIVE_SITE: ${{ inputs.live_site && '1' || '0' }}
+        with:
+          api-level: 35
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_2
+          cores: 2
+          ram-size: 3072M
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: "$RUNNER_TEMP/browser-test/bin/python -u mobile/heartpair/ci/browser_launch.py"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: chrome-launch-failure
+          path: ${{ runner.temp }}/browser-evidence
+          retention-days: 5

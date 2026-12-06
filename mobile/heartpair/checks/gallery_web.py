@@ -112,6 +112,7 @@ def exercise(browser, bundled, zone):
             assert page.evaluate("typeof window.playHeartEffect") == "undefined"
             assert page.locator("#heartpair-motion").count() == 0
             page.locator("#open-app-help").click()
+            page.wait_for_url(HELP)
             assert page.url == HELP
             assert page.locator("#direct-app-link").get_attribute("href") == "heartpair://album/open"
             assert page.locator("#legacy-app-link").get_attribute("href") == LEGACY_INTENT
