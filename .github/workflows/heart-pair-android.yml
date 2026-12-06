@@ -79,8 +79,8 @@ jobs:
       - name: Exercise lock-screen delivery on two Android devices
         env:
           HEARTPAIR_EVIDENCE: ${{ runner.temp }}/heartpair-evidence
-          HEARTPAIR_VERIFY_DOMAIN: ${{ inputs.verify_domain && '1' || '0' }}
-          EMULATOR_IMAGE: ${{ inputs.verify_domain && 'system-images;android-35;google_apis;x86_64' || 'system-images;android-35;default;x86_64' }}
+          HEARTPAIR_VERIFY_DOMAIN: '1'
+          EMULATOR_IMAGE: 'system-images;android-35;google_apis;x86_64'
         run: bash mobile/heartpair/ci/emulator.sh downloads/HeartPair.apk
       - name: Save device test results
         if: always()

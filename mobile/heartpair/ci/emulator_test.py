@@ -406,10 +406,10 @@ def perform(args):
         b.open()
         b.settings()
         if not b.text("pair_note").startswith("已在本机配对"):
-            raise CheckFailure("upgrading 1.0 lost the stored pairing")
+            raise CheckFailure("upgrading 1.1 lost the stored pairing")
         if b.text("listen") == "开启接收":
             b.enable()
-        record("1.0 upgraded in place and retained the existing partner and notification permission")
+        record("1.1 upgraded in place and retained the existing partner and notification permission")
         try:
             parallel(a.connected, b.connected)
             record("both APKs connected to their public relay subscriptions")
