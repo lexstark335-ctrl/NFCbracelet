@@ -32,8 +32,8 @@ def nodes():
         return []
 
 
-def confirm(labels):
-    for node in nodes():
+def confirm(labels, visible=None):
+    for node in (nodes() if visible is None else visible):
         if node.get("package") not in (CHROME, "android", "com.google.android.permissioncontroller", "com.android.intentresolver"):
             continue
         if (node.get("text") or node.get("content-desc") or "").strip().casefold() not in labels:
@@ -50,6 +50,8 @@ def chrome():
         raise RuntimeError("Chrome missing from the Google Play system image")
     version = adb("shell", "dumpsys", "package", CHROME)
     print("Android Chrome", re.search(r"versionName=(\S+)", version).group(1))
+    adb("shell", "settings", "put", "global", "device_provisioned", "1")
+    adb("shell", "settings", "put", "secure", "user_setup_complete", "1")
     adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
     adb("shell", "wm", "dismiss-keyguard")
     adb("shell", "am", "set-debug-app", "--persistent", CHROME)
@@ -91,17 +93,24 @@ def tap(page, session, selector):
     session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
 
-def album(timeout=35):
+def album(timeout=50):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         window = adb("shell", "dumpsys", "activity", "activities")
+        visible = nodes()
+        # A slow Google Play emulator can put this unrelated OS dialog on top of the
+        # already-resumed album. Close only that specific launcher error.
+        if any(n.get("package") == "android" and "pixel launcher" in n.get("text", "").lower()
+               and "responding" in n.get("text", "").lower() for n in visible):
+            print("Emulator: dismissing stalled Pixel Launcher")
+            confirm({"close app"}, visible)
+            continue
         if re.search(r"(?:mResumedActivity|topResumedActivity)[^\n]*io\.sunset\.heartpair/", window):
-            visible = nodes()
             if any(n.get("resource-id") == APP + ":id/gallery" or
                    (n.get("package") == APP and n.get("class") == "android.webkit.WebView") for n in visible):
                 return
         else:
-            confirm({"open", "just once", "continue", "allow"})
+            confirm({"open", "just once", "continue", "allow"}, visible)
         time.sleep(0.5)
     raise RuntimeError("A browser tap did not bring the native album to the foreground")
 
@@ -123,7 +132,7 @@ def exercise():
 
         def home():
             # Bring the existing browser back without sending an Android URL intent to HeartPair.
-            adb("shell", "monkey", "-p", CHROME, "-c", "android.intent.category.LAUNCHER", "1")
+            adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", CHROME)
             page.bring_to_front()
             page.goto(SITE, wait_until="domcontentloaded")
             page.wait_for_selector("#heartbeat-button")
