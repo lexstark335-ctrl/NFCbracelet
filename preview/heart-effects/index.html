@@ -1,123 +1,473 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fff7f5"><meta name="robots" content="noindex">
-<title>我在想你 · 心动特效预览</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fcf2f2">
+<meta name="robots" content="noindex">
+<title>想你 · 心动特效预览</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;color:#652e41;background:radial-gradient(ellipse at 40% 0,#fffdf7,#fff4f2 60%,#f8e1e9);font-family:system-ui,"Microsoft YaHei",sans-serif}
-main{max-width:32rem;margin:0 auto;padding:clamp(1.25rem,7vw,3.5rem) 1rem 2rem}
-h1{margin:0;text-align:center;font:600 clamp(1.55rem,5vw,2rem)/1.35 system-ui,"Microsoft YaHei",sans-serif}
-.hint{margin:.65rem auto 1.3rem;text-align:center;line-height:1.65;color:#76505d}
-.choices{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}
-.choices button{min-height:44px;padding:.45rem .8rem;border:1px solid #dfbac7;border-radius:30px;color:#763d50;background:#fff9f8;font:inherit;cursor:pointer}
-.choices button[aria-pressed=true]{background:#873b57;color:#fff;border-color:#873b57}
-button:focus-visible{outline:3px solid #873b57;outline-offset:3px}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.hm-send{cursor:pointer}
-.privacy{margin:0;text-align:center;font-size:.85rem;line-height:1.5;color:#76505d}
-@media(max-width:340px){main{padding-inline:.55rem}.choices button{padding-inline:.6rem}}
-</style></head><body><main><h1>我在想你</h1>
-<p class="hint">选一种特效，再点「心动 💓」试看。</p>
-<nav class="choices" aria-label="切换特效">
-<button type="button" aria-pressed="true">心跳涟漪</button>
-<button type="button" aria-pressed="false">双心相遇</button>
-<button type="button" aria-pressed="false">粉色情书</button>
-</nav>
-<div class="viz-carousel viz-dotted-background" id="heartpair-motion" aria-label="心动特效方案" data-previous-label="上一个方案" data-next-label="下一个方案">
-  <section data-variant="心跳涟漪"><div class="hm-stage"><article class="hm-panel">
-    <div class="hm-scene hm-pulse" aria-hidden="true"><i class="hm-ring hm-ring-a"></i><i class="hm-ring hm-ring-b"></i><b class="hm-heart">♥</b><span class="hm-message">我在想你</span></div>
-    <button type="button" class="hm-send cursor-interaction" aria-label="预览心跳涟漪">心动 💓</button>
-  </article></div></section>
-  <section data-variant="双心相遇" hidden><div class="hm-stage"><article class="hm-panel">
-    <div class="hm-scene hm-meet" aria-hidden="true"><i class="hm-orbit"></i><b class="hm-lover hm-one">♥</b><b class="hm-lover hm-two">♥</b><span class="hm-message">我在想你</span></div>
-    <button type="button" class="hm-send cursor-interaction" aria-label="预览双心相遇">心动 💓</button>
-  </article></div></section>
-  <section data-variant="粉色情书" hidden><div class="hm-stage"><article class="hm-panel">
-    <div class="hm-scene hm-letter" aria-hidden="true"><div class="hm-envelope"><i class="hm-flap"></i><span class="hm-paper"><small>♥</small>我在想你</span><i class="hm-pocket"></i><b class="hm-seal">♥</b></div></div>
-    <button type="button" class="hm-send cursor-interaction" aria-label="预览粉色情书">心动 💓</button>
-  </article></div></section>
-</div>
-<style>
-#heartpair-motion .hm-stage {display:grid;place-items:center;min-height:290px;padding:15px 13px;box-sizing:border-box;}
-#heartpair-motion .hm-panel {box-sizing:border-box;width:min(100%,316px);padding:17px 19px 16px;border:1px solid #e7d6c9;border-radius:23px;background:linear-gradient(155deg,#fffdf5,#fff4ed);box-shadow:0 6px 18px #76493816;color:#542b31;font-family:system-ui,"Microsoft YaHei",sans-serif;}
-#heartpair-motion .hm-heading {display:flex;align-items:baseline;justify-content:center;gap:.36em;color:#734444;font-size:15px;font-weight:500;}
-#heartpair-motion .hm-count {font:500 33px/1.15 Georgia,serif;font-variant-numeric:tabular-nums;color:#963c45;}
-#heartpair-motion .hm-scene {height:138px;position:relative;isolation:isolate;text-align:center;overflow:hidden;--rose:#ce5379;--berry:#983859;}
-#heartpair-motion .hm-send {display:block;width:100%;border:0;border-radius:13px;background:linear-gradient(110deg,#a43e5d,#934457);color:#fff8f6;min-height:46px;font:500 16px/1.2 system-ui,"Microsoft YaHei",sans-serif;letter-spacing:.05em;}
-#heartpair-motion .hm-send:active {transform:scale(.985);}
-#heartpair-motion .hm-message {position:absolute;inset:auto 0 7px;color:#943b54;font:500 21px/1.3 "Kaiti","STKaiti","Noto Serif CJK SC",serif;letter-spacing:.13em;opacity:0;}
-#heartpair-motion .hm-heart,#heartpair-motion .hm-lover {position:absolute;inset:23px auto auto 50%;display:grid;place-items:center;width:60px;height:58px;margin-left:-30px;font:normal 62px/1 Georgia,serif;color:var(--rose);text-shadow:0 3px 2px #b832622e;}
-#heartpair-motion .hm-ring {position:absolute;inset:18px auto auto 50%;width:76px;height:76px;margin-left:-38px;border:1px solid #dc789b;border-radius:50%;box-sizing:border-box;opacity:.25;}
-#heartpair-motion .hm-ring-b {transform:scale(1.28);opacity:.15;}
-#heartpair-motion .hm-playing .hm-heart {animation:hm-double 1.65s ease-out;}
-#heartpair-motion .hm-playing .hm-ring-a {animation:hm-wave 1.35s ease-out;}
-#heartpair-motion .hm-playing .hm-ring-b {animation:hm-wave 1.32s .22s ease-out both;}
-#heartpair-motion .hm-playing .hm-message {animation:hm-ink 1.75s ease both;}
-#heartpair-motion .hm-orbit {position:absolute;top:42px;left:18%;width:64%;height:35px;border-top:2px dotted #d987a4;border-radius:50%;transform:rotate(-5deg);opacity:.55;}
-#heartpair-motion .hm-lover {font-size:48px;top:34px;transform:translate(var(--from),0) rotate(var(--tilt));}
-#heartpair-motion .hm-one {--from:-65px;--via:-40px;--land:-10px;--tilt:-13deg;color:#ac365c;}
-#heartpair-motion .hm-two {--from:65px;--via:40px;--land:10px;--tilt:13deg;color:#e98da9;}
-#heartpair-motion .hm-playing .hm-lover {animation:hm-meeting 2.25s ease-in-out;}
-#heartpair-motion .hm-playing .hm-meet .hm-message {animation:hm-meet-words 2.25s ease both;}
-#heartpair-motion .hm-envelope {position:absolute;top:64px;left:50%;width:106px;height:59px;margin-left:-53px;background:#dc8fa2;border-radius:5px;box-shadow:0 5px 9px #8c3b5120;perspective:300px;}
-#heartpair-motion .hm-flap,#heartpair-motion .hm-pocket {position:absolute;inset:0;border-radius:4px;}
-#heartpair-motion .hm-flap {z-index:3;transform-origin:top;background:#efa9b8;clip-path:polygon(0 0,100% 0,100% 5%,50% 72%,0 5%);}
-#heartpair-motion .hm-pocket {z-index:2;background:linear-gradient(135deg,#f3bac6,#e28fa6);clip-path:polygon(0 0,50% 57%,100% 0,100% 100%,0 100%);}
-#heartpair-motion .hm-seal {position:absolute;z-index:4;left:43px;top:26px;width:20px;height:20px;border-radius:50%;background:#a93e61;color:#ffe0e7;font:normal 13px/20px Georgia,serif;box-shadow:0 1px 2px #a0496044;}
-#heartpair-motion .hm-paper {position:absolute;z-index:1;inset:2px 7px auto;height:52px;padding:2px 0;box-sizing:border-box;border-radius:3px;opacity:0;background:#fffaf1;border:1px solid #ebd1c1;color:var(--berry);font:500 17px/1.2 "Kaiti","STKaiti",serif;letter-spacing:.07em;}
-#heartpair-motion .hm-paper small {display:block;font:normal 14px/1.3 Georgia,serif;color:#ce698c;}
-#heartpair-motion .hm-playing .hm-flap {animation:hm-open 2.8s ease both;}
-#heartpair-motion .hm-playing .hm-seal {animation:hm-seal-away 2.8s ease both;}
-#heartpair-motion .hm-playing .hm-paper {animation:hm-letter-rise 2.8s ease both;}
-@keyframes hm-double {0%,52%,100%{transform:scale(1)}12%{transform:scale(1.22)}24%{transform:scale(.95)}37%{transform:scale(1.14)}}
-@keyframes hm-wave {0%{transform:scale(.60);opacity:.75}90%,100%{transform:scale(1.7);opacity:0}}
-@keyframes hm-ink {0%,12%{opacity:0;transform:translateY(8px)}32%,76%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-6px)}}
-@keyframes hm-meeting {0%,100%{transform:translate(var(--from),0) rotate(var(--tilt))}25%{transform:translate(var(--via),-15px) rotate(var(--tilt))}48%,77%{transform:translate(var(--land),0) rotate(0) scale(1.08)}}
-@keyframes hm-meet-words {0%,35%{opacity:0;transform:translateY(5px)}49%,82%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-3px)}}
-@keyframes hm-open {0%,100%{transform:rotateX(0);z-index:3}23%,80%{transform:rotateX(166deg);z-index:0}}
-@keyframes hm-seal-away {0%,100%{opacity:1}12%,88%{opacity:0}}
-@keyframes hm-letter-rise {0%,9%,100%{opacity:0;transform:translateY(0)}18%{opacity:1}38%,78%{opacity:1;transform:translateY(-43px)}91%{opacity:0;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){
-  #heartpair-motion .hm-playing * {animation:none !important;}
-  #heartpair-motion .hm-playing .hm-message {opacity:1;}
-  #heartpair-motion .hm-playing .hm-paper {opacity:1;transform:translateY(-43px);}
-  #heartpair-motion .hm-playing .hm-seal {opacity:0;}
-  #heartpair-motion .hm-playing .hm-flap {z-index:0;transform:rotateX(166deg);}
-  #heartpair-motion .hm-playing .hm-lover {transform:translateX(var(--land));}
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; min-height:100svh; color:#54243a; background:radial-gradient(ellipse at 18% 6%,#fff8e9 0,transparent 45%),radial-gradient(ellipse at 95% 68%,#f4dce6 0,transparent 50%),#fcf2f2; font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif; }
+main { width:min(100%,28rem); margin:0 auto; padding:clamp(1.8rem,7vh,4.4rem) clamp(.85rem,4.5vw,1.5rem) 2rem; }
+h1 { margin:0; text-align:center; font:600 clamp(2.45rem,9vw,3.25rem)/1.25 "Songti SC","Noto Serif CJK SC",SimSun,serif; color:#7a304a; letter-spacing:.16em; text-indent:.16em; }
+.hint,.privacy { margin:.6rem 0 1.3rem; color:#78535d; text-align:center; font-size:.94rem; line-height:1.6; }
+.choices { display:flex; flex-wrap:wrap; justify-content:center; gap:.35rem; margin-bottom:.9rem; }
+button { font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.choices button { min-height:44px; padding:.45rem clamp(.55rem,3vw,.95rem); border:1px solid #d9b6c1; border-radius:2rem; background:#fff9fa; color:#723349; font-size:.92rem; }
+.choices button[aria-pressed=true] { background:#77354d; border-color:#77354d; color:#fffafa; }
+button:focus-visible { outline:3px solid #893451; outline-offset:3px; }
+.stage { border:1px solid #dfbdc7; border-radius:1.5rem; padding:.5rem clamp(.7rem,3vw,1.2rem) 1.15rem; box-shadow:0 .8rem 2.3rem #80384d14,inset 0 1px #fff; background:radial-gradient(ellipse at 50% 48%,#fff3e6,transparent 68%),linear-gradient(145deg,#fffaf3,#fff5f2 65%,#fae8ee); }
+.hm-panel[hidden] { display:none !important; }
+.hm-scene { position:relative; width:100%; height:225px; isolation:isolate; }
+.hm-send { display:block; margin:0 auto; width:min(100%,17rem); min-height:50px; border:1px solid #953e5c; border-radius:1rem; background:linear-gradient(118deg,#af4e6c,#933c5c); box-shadow:inset 0 1px #ffffff38,0 .2rem .6rem #87354d1f; color:#fff9fa; font-weight:600; letter-spacing:.08em; }
+.hm-send:active { background:#873a56; }
+.privacy { margin:.85rem 0 0; font-size:.81rem; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+#heartpair-motion .hp-pulse,
+#heartpair-motion .hp-meet {
+  position: relative;
+  height: 225px;
+  isolation: isolate;
+  overflow: hidden;
 }
+#heartpair-motion .hp-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#heartpair-motion .hm-message.hp-words {
+  position: absolute;
+  inset: 9% 0 auto;
+  text-align: center;
+  color: #873553;
+  font: 600 clamp(26px, 7.8vw, 33px)/1.25 "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", serif;
+  letter-spacing: .17em;
+  text-indent: .17em;
+  text-shadow: 0 1px 7px #fff6ee;
+  opacity: 0;
+  pointer-events: none;
+}
+#heartpair-motion .hp-wave,
+#heartpair-motion .hp-particle,
+#heartpair-motion .hp-kiss,
+#heartpair-motion .hp-satellites,
+#heartpair-motion .hp-comet,
+#heartpair-motion .hp-trail-glow { opacity: 0; }
+#heartpair-motion .hp-wave,
+#heartpair-motion .hp-beat,
+#heartpair-motion .hp-kiss,
+#heartpair-motion .hp-satellites,
+#heartpair-motion .hp-rotate { transform-origin: 0 0; }
+
+/* Wave and particle envelopes overlap without flashing the full scene. */
+#heartpair-motion .hm-playing .hp-beat { animation: hp-heartbeat 3s cubic-bezier(.32,.03,.32,1) both; }
+#heartpair-motion .hm-playing .hp-wave { animation: hp-wave-expand 1.32s cubic-bezier(.15,.64,.26,1) both; }
+#heartpair-motion .hm-playing .hp-wave-two { animation-delay: .53s; }
+#heartpair-motion .hm-playing .hp-particle { animation: hp-star-bloom 1.55s calc(.52s + var(--lag)) cubic-bezier(.13,.64,.3,1) both; }
+#heartpair-motion .hm-playing .hp-pulse .hp-words { animation: hp-pulse-words 3s ease both; }
+@keyframes hp-heartbeat {
+  0%, 32%, 100% { transform: scale(1); }
+  7% { transform: scale(1.17,1.15); }
+  14% { transform: scale(.94,.97); }
+  23% { transform: scale(1.24,1.21); }
+  29% { transform: scale(.98); }
+}
+@keyframes hp-wave-expand {
+  0% { opacity: 0; transform: scale(.58); }
+  12% { opacity: .85; }
+  65% { opacity: .46; }
+  100% { opacity: 0; transform: scale(1.96); }
+}
+@keyframes hp-star-bloom {
+  0% { opacity: 0; transform: translateY(-39px) scale(.30); }
+  21% { opacity: .95; }
+  55% { opacity: .84; transform: translateY(var(--reach)) scale(1); }
+  100% { opacity: 0; transform: translateY(calc(var(--reach) - 13px)) scale(.4); }
+}
+@keyframes hp-pulse-words {
+  0%, 20% { opacity: 0; transform: translateY(13px); }
+  37%, 83% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-5px); }
+}
+
+/* Separate horizontal and vertical curves give the two hearts opposite arcs. */
+#heartpair-motion .hp-west { --start-x: -95px; --end-x: -18px; --start-y: 9px; --apex: -28px; --tilt: -15deg; }
+#heartpair-motion .hp-east { --start-x: 95px; --end-x: 18px; --start-y: -11px; --apex: 26px; --tilt: 15deg; }
+#heartpair-motion .hp-orb { transform: translateX(var(--start-x)); }
+#heartpair-motion .hp-lift { transform: translateY(var(--start-y)); }
+#heartpair-motion .hp-rotate { transform: rotate(var(--tilt)); }
+#heartpair-motion .hp-comet { stroke-width: 2.3; stroke-dasharray: 100 102; stroke-dashoffset: 100; }
+#heartpair-motion .hp-trail-glow { stroke-width: 3.7; stroke-dasharray: .2 7.5; }
+#heartpair-motion .hm-playing .hp-orb { animation: hp-orbit-x 3.1s cubic-bezier(.34,0,.24,1) both; }
+#heartpair-motion .hm-playing .hp-lift { animation: hp-orbit-y 3.1s ease-in-out both; }
+#heartpair-motion .hm-playing .hp-rotate { animation: hp-orbit-roll 3.1s ease both; }
+#heartpair-motion .hm-playing .hp-comet { animation: hp-comet-tail 3.1s cubic-bezier(.31,0,.25,1) both; }
+#heartpair-motion .hm-playing .hp-trail-glow { animation: hp-comet-dust 3.1s ease both; }
+#heartpair-motion .hm-playing .hp-kiss { animation: hp-cross-glint 3.1s cubic-bezier(.25,.7,.35,1) both; }
+#heartpair-motion .hm-playing .hp-satellites { animation: hp-satellite-glints 3.1s ease both; }
+#heartpair-motion .hm-playing .hp-meet .hp-words { animation: hp-meeting-words 3.1s ease both; }
+@keyframes hp-orbit-x {
+  0%, 100% { transform: translateX(var(--start-x)); }
+  44%, 76% { transform: translateX(var(--end-x)); }
+}
+@keyframes hp-orbit-y {
+  0%, 100% { transform: translateY(var(--start-y)); }
+  19% { transform: translateY(var(--apex)); }
+  44%, 76% { transform: translateY(0); }
+  88% { transform: translateY(var(--apex)); }
+}
+@keyframes hp-orbit-roll {
+  0%, 100% { transform: rotate(var(--tilt)); }
+  43% { transform: rotate(0) scale(1); }
+  49% { transform: rotate(0) scale(1.09); }
+  57%, 76% { transform: rotate(0) scale(1); }
+}
+@keyframes hp-comet-tail {
+  0%, 100% { opacity: 0; stroke-dashoffset: 100; }
+  13% { opacity: .7; }
+  44% { opacity: .83; stroke-dashoffset: 0; }
+  75% { opacity: .14; stroke-dashoffset: 0; }
+}
+@keyframes hp-comet-dust {
+  0%, 10%, 85%, 100% { opacity: 0; }
+  36%, 51% { opacity: .88; }
+}
+@keyframes hp-cross-glint {
+  0%, 35%, 88%, 100% { opacity: 0; transform: rotate(-15deg) scale(.35); }
+  47% { opacity: 1; transform: rotate(0) scale(1.2); }
+  59%, 76% { opacity: .87; transform: rotate(3deg) scale(.83); }
+}
+@keyframes hp-satellite-glints {
+  0%, 40%, 89%, 100% { opacity: 0; transform: scale(.75); }
+  55%, 70% { opacity: .91; transform: scale(1); }
+}
+@keyframes hp-meeting-words {
+  0%, 38% { opacity: 0; transform: translateY(9px); }
+  51%, 81% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #heartpair-motion .hm-playing :is(.hp-pulse, .hp-meet) * { animation: none !important; }
+  #heartpair-motion .hm-playing .hp-words { opacity: 1; transform: none; }
+  #heartpair-motion .hm-playing .hp-wave-one { opacity: .43; transform: scale(1.55); }
+  #heartpair-motion .hm-playing .hp-particle { opacity: .77; transform: translateY(var(--reach)) scale(.85); }
+  #heartpair-motion .hm-playing .hp-orb { transform: translateX(var(--end-x)); }
+  #heartpair-motion .hm-playing .hp-lift,
+  #heartpair-motion .hm-playing .hp-rotate { transform: none; }
+  #heartpair-motion .hm-playing .hp-kiss,
+  #heartpair-motion .hm-playing .hp-satellites { opacity: 1; }
+  #heartpair-motion .hm-playing .hp-trail-glow { opacity: .44; }
+}
+
+#heartpair-motion .hm-letter {
+  position: relative;
+  height: 225px;
+  overflow: hidden;
+  isolation: isolate;
+  --ltr-duration: 3750ms;
+}
+#heartpair-motion .hm-letter * { box-sizing: border-box; pointer-events: none; }
+#heartpair-motion .hm-ltr-halo {
+  position: absolute; width: min(100%, 284px); height: 184px; left: 50%; bottom: 4px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, #efabc23a 0%, #fac89c22 40%, transparent 71%);
+}
+#heartpair-motion .hm-ltr-shadow {
+  position: absolute; left: 50%; bottom: 15px; width: 130px; height: 10px; border-radius: 50%;
+  background: #84435628; filter: blur(5px); transform: translateX(-50%);
+}
+#heartpair-motion .hm-ltr-envelope {
+  position: absolute; left: 50%; bottom: 24px; margin-left: -76px;
+  width: 152px; height: 87px; isolation: isolate; perspective: 440px;
+  transform: rotate(-4deg); transform-origin: 50% 85%;
+}
+#heartpair-motion .hm-ltr-back,
+#heartpair-motion .hm-ltr-pocket,
+#heartpair-motion .hm-ltr-flap,
+#heartpair-motion .hm-ltr-fold { position: absolute; inset: 0; border-radius: 5px; }
+#heartpair-motion .hm-ltr-back {
+  z-index: 0; background: linear-gradient(160deg,#b95173,#d6819a);
+  border: 1px solid #c1728c; box-shadow: 0 3px 7px #79394728;
+}
+#heartpair-motion .hm-ltr-flap {
+  z-index: 4; height: 65%; transform-origin: center top;
+  background: #c6828d; clip-path: polygon(0 0,100% 0,100% 4%,52% 98%,50% 100%,48% 98%,0 4%);
+}
+#heartpair-motion .hm-ltr-flap i {
+  display:block; position: absolute; inset: 0 1px 2px;
+  background: linear-gradient(165deg,#fce1df,#f5bbc8 59%,#e99fb1);
+  clip-path: inherit;
+}
+#heartpair-motion .hm-ltr-sheet {
+  z-index: 2; position: absolute; left: 12px; right: 12px; top: 4px; height: 82px;
+  display: grid; align-content: center; justify-items: center; gap: 2px;
+  background: linear-gradient(154deg,#fffefa,#fff4df 92%); border: 1px solid #d2a96c;
+  border-radius: 3px; color: #813b50; opacity: 0; transform: translateY(0);
+  box-shadow: 0 1px 5px #98533926;
+}
+#heartpair-motion .hm-ltr-sheet::before {
+  content:""; position: absolute; inset: 3px; border: 1px solid #d2b3849c; border-radius: 2px;
+}
+#heartpair-motion .hm-ltr-emboss { font: 15px/13px Georgia,serif; color: #ad823d; }
+#heartpair-motion .hm-ltr-sheet .hm-ltr-ink {
+  display: block; position: relative; inset: auto; opacity: 0;
+  font: 600 27px/1.3 "Kaiti SC","STKaiti","KaiTi","Noto Serif CJK SC",serif;
+  color: #883647; letter-spacing: .11em; text-indent: .11em; white-space: nowrap;
+  clip-path: inset(0 100% 0 0);
+}
+#heartpair-motion .hm-ltr-pocket {
+  z-index: 3; clip-path: polygon(0 1%,50% 58%,100% 1%,100% 100%,0 100%);
+  background: linear-gradient(120deg,#f3b5c6,#f1a8bd 48%,#de91a9);
+  border: 1px solid #d38fa2;
+}
+#heartpair-motion .hm-ltr-fold {
+  z-index: 3; background: linear-gradient(12deg,#f4b6c7,#e8a2b7);
+  clip-path: polygon(0 99%,48% 44%,50% 43%,52% 44%,100% 99%,100% 100%,0 100%);
+}
+#heartpair-motion .hm-ltr-wax {
+  z-index: 5; position: absolute; left: 50%; top: 44px; width: 29px; height: 28px;
+  margin-left: -14.5px; transform: rotate(-9deg);
+  border-radius: 44% 49% 42% 55% / 43% 43% 57% 52%;
+  color: #ffd4c7; background: linear-gradient(135deg,#d46f83,#a93659 55%,#a03d56);
+  box-shadow: inset 0 1px 2px #fbb5af, inset -1px -2px 2px #90314c, 0 2px 3px #81354d45;
+  display: grid; place-items: center;
+}
+#heartpair-motion .hm-ltr-wax span {
+  display: grid; place-items: center; width: 22px; height: 20px; border-radius: 50%;
+  border: 1px solid #d98d90; font: 16px/.9 Georgia,serif; text-shadow: 0 1px 0 #873447;
+}
+#heartpair-motion .hm-ltr-petals { position:absolute; inset:0; }
+#heartpair-motion .hm-ltr-petals i {
+  display:block; position:absolute; left: calc(50% + var(--start)); top: 105px;
+  width: var(--size); height: calc(var(--size) * .70);
+  border-radius: 84% 16% 76% 22%; opacity: 0;
+  background: linear-gradient(135deg,var(--color),#fff0e9);
+  box-shadow: inset -1px -1px 0 #b65e751c;
+}
+#heartpair-motion .hm-ltr-petals i:nth-child(1) { --start:-44px; --x1:-24px; --x2:-51px; --x3:-58px; --turn:-125deg; --size:12px; --color:#d56c95; --delay:980ms; }
+#heartpair-motion .hm-ltr-petals i:nth-child(2) { --start:39px; --x1:20px; --x2:48px; --x3:61px; --turn:150deg; --size:10px; --color:#e3a56a; --delay:1050ms; }
+#heartpair-motion .hm-ltr-petals i:nth-child(3) { --start:-33px; --x1:-15px; --x2:-36px; --x3:-53px; --turn:118deg; --size:8px; --color:#db87a4; --delay:1250ms; }
+#heartpair-motion .hm-ltr-petals i:nth-child(4) { --start:49px; --x1:25px; --x2:46px; --x3:67px; --turn:-146deg; --size:14px; --color:#d8709e; --delay:1210ms; }
+#heartpair-motion .hm-ltr-petals i:nth-child(5) { --start:-58px; --x1:-23px; --x2:-41px; --x3:-56px; --turn:85deg; --size:7px; --color:#e0a179; --delay:1440ms; }
+#heartpair-motion .hm-ltr-petals i:nth-child(6) { --start:35px; --x1:19px; --x2:36px; --x3:46px; --turn:-100deg; --size:8px; --color:#cb6c8b; --delay:1470ms; }
+#heartpair-motion .hm-playing .hm-ltr-envelope { animation: hm-ltr-lift var(--ltr-duration) ease-in-out both; }
+#heartpair-motion .hm-playing .hm-ltr-wax { animation: hm-ltr-seal var(--ltr-duration) ease-in-out both; }
+#heartpair-motion .hm-playing .hm-ltr-flap { animation: hm-ltr-open var(--ltr-duration) ease-in-out both; }
+#heartpair-motion .hm-playing .hm-ltr-sheet { animation: hm-ltr-rise var(--ltr-duration) cubic-bezier(.25,.65,.3,1) both; }
+#heartpair-motion .hm-playing .hm-ltr-sheet .hm-ltr-ink { animation: hm-ltr-write var(--ltr-duration) ease both; }
+#heartpair-motion .hm-playing .hm-ltr-petals i { animation: hm-ltr-drift 1720ms var(--delay) ease-in-out both; }
+@keyframes hm-ltr-lift {
+  0%,100% { transform:rotate(-4deg); }
+  23%,80% { transform:translateY(-3px) rotate(0deg); }
+}
+@keyframes hm-ltr-seal {
+  0%,100% {opacity:1; transform:rotate(-9deg);}
+  5% {transform:rotate(6deg) scale(1.08);}
+  10% {opacity:1;transform:rotate(-14deg) scale(1.05);}
+  19%,88% {opacity:0;transform:translateY(-12px) rotate(-15deg) scale(.82);}
+}
+@keyframes hm-ltr-open {
+  0%,9%,100% {transform:rotateX(0);z-index:4;}
+  22% {transform:rotateX(88deg);z-index:4;}
+  23% {transform:rotateX(91deg);z-index:1;}
+  31%,82% {transform:rotateX(160deg);z-index:1;}
+  92% {transform:rotateX(91deg);z-index:1;}
+  93% {transform:rotateX(88deg);z-index:4;}
+}
+@keyframes hm-ltr-rise {
+  0%,23%,99%,100% {opacity:0;transform:translateY(0);}
+  28% {opacity:1;}
+  43%,80% {opacity:1;transform:translateY(-77px);}
+  91% {opacity:1;transform:translateY(-3px);}
+}
+@keyframes hm-ltr-write {
+  0%,32%,96%,100% { opacity:0;clip-path:inset(0 100% 0 0); }
+  39% { opacity:1; }
+  48%,85% { opacity:1;clip-path:inset(0 0 0 0); }
+}
+@keyframes hm-ltr-drift {
+  0% {opacity:0;transform:translate(0,0) rotate(-18deg) scale(.45);}
+  24% {opacity:.92;transform:translate(var(--x1),-19px) rotate(21deg) scale(1);}
+  65% {opacity:.88;transform:translate(var(--x2),15px) rotate(var(--turn)) scale(.85);}
+  100% {opacity:0;transform:translate(var(--x3),61px) rotate(182deg) scale(.65);}
+}
+@media (prefers-reduced-motion: reduce) {
+  #heartpair-motion .hm-playing .hm-letter * {animation:none !important;}
+  #heartpair-motion .hm-playing .hm-ltr-envelope {transform:translateY(-3px) rotate(0deg);}
+  #heartpair-motion .hm-playing .hm-ltr-wax {opacity:0;}
+  #heartpair-motion .hm-playing .hm-ltr-flap {z-index:1;transform:rotateX(160deg);}
+  #heartpair-motion .hm-playing .hm-ltr-sheet {opacity:1;transform:translateY(-77px);}
+  #heartpair-motion .hm-playing .hm-ltr-sheet .hm-ltr-ink {opacity:1;clip-path:inset(0);}
+}
+
 </style>
+</head>
+<body>
+<main id="heartpair-motion">
+  <h1>想你</h1>
+  <p class="hint">选一种特效，再点「心动 💓」。</p>
+  <nav class="choices" aria-label="选择心动特效"><button type="button" id="choose-pulse" aria-pressed="true" aria-controls="view-pulse">心跳涟漪</button>
+<button type="button" id="choose-meet" aria-pressed="false" aria-controls="view-meet">双心相遇</button>
+<button type="button" id="choose-letter" aria-pressed="false" aria-controls="view-letter">粉色情书</button></nav>
+  <div class="stage">
+    <section class="hm-panel" data-variant="心跳涟漪" id="view-pulse" aria-labelledby="choose-pulse">
+<div class="hm-scene hp-pulse" data-duration="3000" aria-hidden="true">
+  <svg class="hp-canvas" viewBox="0 0 300 225" focusable="false" aria-hidden="true">
+    <defs>
+      <radialGradient id="hp-ruby-body" cx=".30" cy=".22" r=".91"><stop stop-color="#ffb3c4"/><stop offset=".40" stop-color="#ef6c91"/><stop offset=".83" stop-color="#c74070"/><stop offset="1" stop-color="#963555"/></radialGradient>
+      <g id="hp-ruby-heart">
+        <path d="M0 30C-8 24-36 6-36-12C-36-24-28-31-18-31C-9-31-3-27 0-21C4-27 10-31 18-31C28-31 36-24 36-12C36 5 10 24 0 30Z" fill="url(#hp-ruby-body)" stroke="#c74070" stroke-width=".9"/>
+        <path d="M-29-15C-28-22-23-26-18-26" fill="none" stroke="#fff8f5" stroke-opacity=".91" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M6-21C10-26 17-28 22-25" fill="none" stroke="#fff6ee" stroke-opacity=".47" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M5 23Q26 10 29-4" fill="none" stroke="#fff3eb" stroke-opacity=".40" stroke-width="2.1" stroke-linecap="round"/>
+      </g>
+      <path id="hp-diamond" d="M0-8C.9-2.1 2.1-.9 8 0C2.1.9.9 2.1 0 8C-.9 2.1-2.1.9-8 0C-2.1-.9-.9-2.1 0-8Z"/>
+      <radialGradient id="hp-aura"><stop stop-color="#f9afbf" stop-opacity=".72"/><stop offset=".52" stop-color="#f9c6d1" stop-opacity=".38"/><stop offset="1" stop-color="#fbd5d4" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hp-shade"><stop stop-color="#b86874" stop-opacity=".26"/><stop offset="1" stop-color="#bd7a84" stop-opacity="0"/></radialGradient>
+      <linearGradient id="hp-ring-paint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#bc446c"/><stop offset=".38" stop-color="#e7a668"/><stop offset=".67" stop-color="#f0b9c6"/><stop offset="1" stop-color="#bb5179"/></linearGradient>
+    </defs>
+    <ellipse cx="150" cy="182" rx="48" ry="8" fill="url(#hp-shade)"/>
+    <g transform="translate(150 124)">
+      <circle r="91" fill="url(#hp-aura)"/>
+      <g fill="none" stroke="url(#hp-ring-paint)">
+        <circle r="48" opacity=".24"/><circle r="64" stroke-width=".65" opacity=".32"/>
+        <circle r="66" stroke-width="2.2" stroke-dasharray="1 17.85" opacity=".36"/>
+        <circle class="hp-wave hp-wave-one" r="51" stroke-width="1.65"/>
+        <circle class="hp-wave hp-wave-two" r="51" stroke-width="1.1"/>
+      </g>
+      <g>        <g transform="rotate(2)"><g class="hp-particle" style="--reach:-65px;--lag:0ms"><use href="#hp-diamond" transform="scale(0.625)" fill="#ce9164"/></g></g>
+        <g transform="rotate(26)"><g class="hp-particle" style="--reach:-72px;--lag:32ms"><use href="#hp-diamond" transform="scale(0.375)" fill="#bb4773"/></g></g>
+        <g transform="rotate(51)"><g class="hp-particle" style="--reach:-77px;--lag:64ms"><use href="#hp-diamond" transform="scale(0.75)" fill="#c79453"/></g></g>
+        <g transform="rotate(70)"><g class="hp-particle" style="--reach:-88px;--lag:96ms"><use href="#hp-diamond" transform="scale(0.3125)" fill="#ac5b8b"/></g></g>
+        <g transform="rotate(92)"><g class="hp-particle" style="--reach:-89px;--lag:0ms"><use href="#hp-diamond" transform="scale(0.5)" fill="#b73a65"/></g></g>
+        <g transform="rotate(114)"><g class="hp-particle" style="--reach:-81px;--lag:32ms"><use href="#hp-diamond" transform="scale(0.375)" fill="#be8445"/></g></g>
+        <g transform="rotate(140)"><g class="hp-particle" style="--reach:-73px;--lag:64ms"><use href="#hp-diamond" transform="scale(0.625)" fill="#cc7790"/></g></g>
+        <g transform="rotate(162)"><g class="hp-particle" style="--reach:-68px;--lag:96ms"><use href="#hp-diamond" transform="scale(0.3125)" fill="#aa6f9a"/></g></g>
+        <g transform="rotate(191)"><g class="hp-particle" style="--reach:-61px;--lag:0ms"><use href="#hp-diamond" transform="scale(0.4125)" fill="#be914f"/></g></g>
+        <g transform="rotate(213)"><g class="hp-particle" style="--reach:-69px;--lag:32ms"><use href="#hp-diamond" transform="scale(0.325)" fill="#a85379"/></g></g>
+        <g transform="rotate(236)"><g class="hp-particle" style="--reach:-80px;--lag:64ms"><use href="#hp-diamond" transform="scale(0.675)" fill="#d29a5c"/></g></g>
+        <g transform="rotate(262)"><g class="hp-particle" style="--reach:-95px;--lag:96ms"><use href="#hp-diamond" transform="scale(0.5125)" fill="#c74d78"/></g></g>
+        <g transform="rotate(281)"><g class="hp-particle" style="--reach:-85px;--lag:0ms"><use href="#hp-diamond" transform="scale(0.35)" fill="#c99555"/></g></g>
+        <g transform="rotate(303)"><g class="hp-particle" style="--reach:-77px;--lag:32ms"><use href="#hp-diamond" transform="scale(0.45)" fill="#b04977"/></g></g>
+        <g transform="rotate(329)"><g class="hp-particle" style="--reach:-80px;--lag:64ms"><use href="#hp-diamond" transform="scale(0.6625)" fill="#b37e47"/></g></g>
+      </g>
+      <g class="hp-beat"><use href="#hp-ruby-heart" transform="rotate(-7) scale(1.10)"/></g>
+    </g>
+    <g fill="#c28c58" opacity=".76"><use href="#hp-diamond" transform="translate(89 103) scale(.47)"/><use href="#hp-diamond" transform="translate(210 145) scale(.35)"/></g>
+  </svg>
+  <span class="hm-message hp-words">想你</span>
+</div>
+</section>
+<section class="hm-panel" data-variant="双心相遇" id="view-meet" aria-labelledby="choose-meet" hidden>
+<div class="hm-scene hp-meet" data-duration="3100" aria-hidden="true">
+  <svg class="hp-canvas" viewBox="0 0 300 225" focusable="false" aria-hidden="true">
+    <defs>
+      <radialGradient id="hp-berry-body" cx=".30" cy=".22" r=".91"><stop stop-color="#fd9fb4"/><stop offset=".40" stop-color="#de557e"/><stop offset=".83" stop-color="#b53766"/><stop offset="1" stop-color="#94335b"/></radialGradient>
+      <g id="hp-berry-heart">
+        <path d="M0 30C-8 24-36 6-36-12C-36-24-28-31-18-31C-9-31-3-27 0-21C4-27 10-31 18-31C28-31 36-24 36-12C36 5 10 24 0 30Z" fill="url(#hp-berry-body)" stroke="#b53766" stroke-width=".9"/>
+        <path d="M-29-15C-28-22-23-26-18-26" fill="none" stroke="#fff8f5" stroke-opacity=".91" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M6-21C10-26 17-28 22-25" fill="none" stroke="#fff6ee" stroke-opacity=".47" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M5 23Q26 10 29-4" fill="none" stroke="#fff3eb" stroke-opacity=".40" stroke-width="2.1" stroke-linecap="round"/>
+      </g>
+      <radialGradient id="hp-petal-body" cx=".30" cy=".22" r=".91"><stop stop-color="#ffe1e5"/><stop offset=".40" stop-color="#f8bbc9"/><stop offset=".83" stop-color="#dc859e"/><stop offset="1" stop-color="#ba597f"/></radialGradient>
+      <g id="hp-petal-heart">
+        <path d="M0 30C-8 24-36 6-36-12C-36-24-28-31-18-31C-9-31-3-27 0-21C4-27 10-31 18-31C28-31 36-24 36-12C36 5 10 24 0 30Z" fill="url(#hp-petal-body)" stroke="#dc859e" stroke-width=".9"/>
+        <path d="M-29-15C-28-22-23-26-18-26" fill="none" stroke="#fff8f5" stroke-opacity=".91" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M6-21C10-26 17-28 22-25" fill="none" stroke="#fff6ee" stroke-opacity=".47" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M5 23Q26 10 29-4" fill="none" stroke="#fff3eb" stroke-opacity=".40" stroke-width="2.1" stroke-linecap="round"/>
+      </g>
+      <path id="hp-cross" d="M0-8C.9-2.1 2.1-.9 8 0C2.1.9.9 2.1 0 8C-.9 2.1-2.1.9-8 0C-2.1-.9-.9-2.1 0-8Z"/>
+      <path id="hp-high" d="M55 135C72 92 105 80 132 126"/>
+      <path id="hp-low" d="M245 115C218 164 183 169 168 126"/>
+      <linearGradient id="hp-tail-left"><stop stop-color="#dc7090" stop-opacity="0"/><stop offset=".48" stop-color="#d06c8e" stop-opacity=".65"/><stop offset="1" stop-color="#c18550"/></linearGradient>
+      <linearGradient id="hp-tail-right"><stop stop-color="#c69152"/><stop offset=".55" stop-color="#e998ae" stop-opacity=".65"/><stop offset="1" stop-color="#ef98ad" stop-opacity="0"/></linearGradient>
+      <radialGradient id="hp-nebula"><stop stop-color="#f4bac5" stop-opacity=".52"/><stop offset=".58" stop-color="#fce1cd" stop-opacity=".29"/><stop offset="1" stop-color="#fff2e8" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="150" cy="128" rx="125" ry="75" fill="url(#hp-nebula)"/>
+    <g transform="translate(150 126) rotate(-13)" fill="none" stroke="#c78b7a">
+      <ellipse rx="120" ry="41" stroke-width=".8" opacity=".28"/>
+      <ellipse rx="114" ry="45" stroke-width="1.1" stroke-dasharray="1 8" opacity=".40"/>
+      <circle cx="97" cy="-24" r="2.2" fill="#dcaa71" stroke="none"/><circle cx="-84" cy="29" r="1.6" fill="#cb6786" stroke="none"/>
+    </g>
+    <g fill="none" stroke-linecap="round">
+      <use href="#hp-high" class="hp-trail-glow" stroke="url(#hp-tail-left)"/><use href="#hp-low" class="hp-trail-glow" stroke="url(#hp-tail-right)"/>
+      <path class="hp-comet" pathLength="100" d="M55 135C72 92 105 80 132 126" stroke="url(#hp-tail-left)"/>
+      <path class="hp-comet" pathLength="100" d="M245 115C218 164 183 169 168 126" stroke="url(#hp-tail-right)"/>
+    </g>
+    <g transform="translate(150 126)">
+      <g class="hp-orb hp-west"><g class="hp-lift"><g class="hp-rotate"><use href="#hp-berry-heart" transform="scale(.73)"/></g></g></g>
+      <g class="hp-orb hp-east"><g class="hp-lift"><g class="hp-rotate"><use href="#hp-petal-heart" transform="scale(.71)"/></g></g></g>
+      <g transform="translate(0 -17)"><g class="hp-kiss"><use href="#hp-cross" transform="scale(1.25)" fill="#b77941"/><use href="#hp-cross" transform="scale(.85)" fill="#ffdf92"/><circle r="1.5" fill="#fff9e8"/></g></g>
+      <g class="hp-satellites" fill="#c38c52"><use href="#hp-cross" transform="translate(-39 -32) scale(.50)"/><use href="#hp-cross" transform="translate(36 -24) scale(.46)"/><circle cx="38" cy="-37" r="1.45"/><circle cx="-33" cy="-40" r="1.7"/></g>
+    </g>
+  </svg>
+  <span class="hm-message hp-words">想你</span>
+</div>
+</section>
+<section class="hm-panel" data-variant="粉色情书" id="view-letter" aria-labelledby="choose-letter" hidden>
+<div class="hm-scene hm-letter" data-duration="3750" aria-hidden="true">
+  <span class="hm-ltr-halo"></span>
+  <span class="hm-ltr-shadow"></span>
+  <div class="hm-ltr-envelope">
+    <div class="hm-ltr-back"></div>
+    <div class="hm-ltr-flap"><i></i></div>
+    <div class="hm-ltr-sheet">
+      <span class="hm-ltr-emboss" aria-hidden="true">✧</span>
+      <span class="hm-message hm-ltr-ink">想你</span>
+    </div>
+    <div class="hm-ltr-pocket"></div>
+    <div class="hm-ltr-fold"></div>
+    <div class="hm-ltr-wax"><span>♥</span></div>
+  </div>
+  <div class="hm-ltr-petals"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+</section>
+    <button type="button" class="hm-send">心动 💓</button>
+  </div>
+  <p class="privacy">预览只在当前屏幕播放。</p>
+  <p class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+</main>
 <script>
 (() => {
   const root = document.getElementById('heartpair-motion');
-  root.querySelectorAll('.hm-panel').forEach(panel => {
-    const button=panel.querySelector('button');
-    const status=document.createElement('span');
-    status.className='sr-only'; status.setAttribute('role','status'); panel.append(status);
-    let end;
-    button.addEventListener('click',() => {
-      clearTimeout(end); panel.classList.remove('hm-playing'); void panel.offsetWidth;
-      panel.classList.add('hm-playing'); status.textContent='我在想你';
-      end=setTimeout(()=>{panel.classList.remove('hm-playing');status.textContent='';},2850);
-    });
-  });
-})();
-</script>
-<p class="privacy">此处点按只演示动效。</p></main>
-<script>
-(() => {
-  const buttons=[...document.querySelectorAll('.choices button')];
-  const variants=[...document.querySelectorAll('#heartpair-motion > section')];
-  buttons.forEach((button,i)=>{
-    const id='motion-'+i;
-    variants[i].id=id;
-    variants[i].setAttribute('aria-label',button.textContent);
-    button.setAttribute('aria-controls',id);
-    button.addEventListener('click',()=>{
-      buttons.forEach((item,n)=>{
-        item.setAttribute('aria-pressed',String(n===i));
-        variants[n].hidden=n!==i;
+  const choices = Array.from(root.querySelectorAll('.choices button'));
+  const panels = Array.from(root.querySelectorAll('.hm-panel'));
+  const status = root.querySelector('[role="status"]');
+  let selected = 0;
+  let timer;
+
+  function resetPlayback() {
+    window.clearTimeout(timer);
+    panels[selected].classList.remove('hm-playing');
+    status.textContent = '';
+  }
+
+  choices.forEach((choice, index) => {
+    choice.addEventListener('click', () => {
+      if (index === selected) return;
+      resetPlayback();
+      selected = index;
+      choices.forEach((button, i) => {
+        button.setAttribute('aria-pressed', String(i === selected));
+        panels[i].hidden = i !== selected;
       });
     });
   });
+
+  root.querySelector('.hm-send').addEventListener('click', () => {
+    resetPlayback();
+    const panel = panels[selected];
+    const scene = panel.querySelector('.hm-scene');
+    // Flushing the resting style restarts even an animation tapped again mid-flight.
+    void scene.offsetWidth;
+    panel.classList.add('hm-playing');
+    status.textContent = '想你';
+    timer = window.setTimeout(resetPlayback, Number(scene.dataset.duration));
+  });
+  window.addEventListener('pagehide', resetPlayback);
 })();
-</script></body></html>
+</script>
+</body>
+</html>
