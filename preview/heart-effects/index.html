@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff7f5"><meta name="robots" content="noindex">
+<title>我在想你 · 心动特效预览</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#652e41;background:radial-gradient(ellipse at 40% 0,#fffdf7,#fff4f2 60%,#f8e1e9);font-family:system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:32rem;margin:0 auto;padding:clamp(1.25rem,7vw,3.5rem) 1rem 2rem}
+h1{margin:0;text-align:center;font:600 clamp(1.55rem,5vw,2rem)/1.35 system-ui,"Microsoft YaHei",sans-serif}
+.hint{margin:.65rem auto 1.3rem;text-align:center;line-height:1.65;color:#76505d}
+.choices{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}
+.choices button{min-height:44px;padding:.45rem .8rem;border:1px solid #dfbac7;border-radius:30px;color:#763d50;background:#fff9f8;font:inherit;cursor:pointer}
+.choices button[aria-pressed=true]{background:#873b57;color:#fff;border-color:#873b57}
+button:focus-visible{outline:3px solid #873b57;outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.hm-send{cursor:pointer}
+.privacy{margin:0;text-align:center;font-size:.85rem;line-height:1.5;color:#76505d}
+@media(max-width:340px){main{padding-inline:.55rem}.choices button{padding-inline:.6rem}}
+</style></head><body><main><h1>我在想你</h1>
+<p class="hint">选一种特效，再点「心动 💓」试看。</p>
+<nav class="choices" aria-label="切换特效">
+<button type="button" aria-pressed="true">心跳涟漪</button>
+<button type="button" aria-pressed="false">双心相遇</button>
+<button type="button" aria-pressed="false">粉色情书</button>
+</nav>
+<div class="viz-carousel viz-dotted-background" id="heartpair-motion" aria-label="心动特效方案" data-previous-label="上一个方案" data-next-label="下一个方案">
+  <section data-variant="心跳涟漪"><div class="hm-stage"><article class="hm-panel">
+    <div class="hm-scene hm-pulse" aria-hidden="true"><i class="hm-ring hm-ring-a"></i><i class="hm-ring hm-ring-b"></i><b class="hm-heart">♥</b><span class="hm-message">我在想你</span></div>
+    <button type="button" class="hm-send cursor-interaction" aria-label="预览心跳涟漪">心动 💓</button>
+  </article></div></section>
+  <section data-variant="双心相遇" hidden><div class="hm-stage"><article class="hm-panel">
+    <div class="hm-scene hm-meet" aria-hidden="true"><i class="hm-orbit"></i><b class="hm-lover hm-one">♥</b><b class="hm-lover hm-two">♥</b><span class="hm-message">我在想你</span></div>
+    <button type="button" class="hm-send cursor-interaction" aria-label="预览双心相遇">心动 💓</button>
+  </article></div></section>
+  <section data-variant="粉色情书" hidden><div class="hm-stage"><article class="hm-panel">
+    <div class="hm-scene hm-letter" aria-hidden="true"><div class="hm-envelope"><i class="hm-flap"></i><span class="hm-paper"><small>♥</small>我在想你</span><i class="hm-pocket"></i><b class="hm-seal">♥</b></div></div>
+    <button type="button" class="hm-send cursor-interaction" aria-label="预览粉色情书">心动 💓</button>
+  </article></div></section>
+</div>
+<style>
+#heartpair-motion .hm-stage {display:grid;place-items:center;min-height:290px;padding:15px 13px;box-sizing:border-box;}
+#heartpair-motion .hm-panel {box-sizing:border-box;width:min(100%,316px);padding:17px 19px 16px;border:1px solid #e7d6c9;border-radius:23px;background:linear-gradient(155deg,#fffdf5,#fff4ed);box-shadow:0 6px 18px #76493816;color:#542b31;font-family:system-ui,"Microsoft YaHei",sans-serif;}
+#heartpair-motion .hm-heading {display:flex;align-items:baseline;justify-content:center;gap:.36em;color:#734444;font-size:15px;font-weight:500;}
+#heartpair-motion .hm-count {font:500 33px/1.15 Georgia,serif;font-variant-numeric:tabular-nums;color:#963c45;}
+#heartpair-motion .hm-scene {height:138px;position:relative;isolation:isolate;text-align:center;overflow:hidden;--rose:#ce5379;--berry:#983859;}
+#heartpair-motion .hm-send {display:block;width:100%;border:0;border-radius:13px;background:linear-gradient(110deg,#a43e5d,#934457);color:#fff8f6;min-height:46px;font:500 16px/1.2 system-ui,"Microsoft YaHei",sans-serif;letter-spacing:.05em;}
+#heartpair-motion .hm-send:active {transform:scale(.985);}
+#heartpair-motion .hm-message {position:absolute;inset:auto 0 7px;color:#943b54;font:500 21px/1.3 "Kaiti","STKaiti","Noto Serif CJK SC",serif;letter-spacing:.13em;opacity:0;}
+#heartpair-motion .hm-heart,#heartpair-motion .hm-lover {position:absolute;inset:23px auto auto 50%;display:grid;place-items:center;width:60px;height:58px;margin-left:-30px;font:normal 62px/1 Georgia,serif;color:var(--rose);text-shadow:0 3px 2px #b832622e;}
+#heartpair-motion .hm-ring {position:absolute;inset:18px auto auto 50%;width:76px;height:76px;margin-left:-38px;border:1px solid #dc789b;border-radius:50%;box-sizing:border-box;opacity:.25;}
+#heartpair-motion .hm-ring-b {transform:scale(1.28);opacity:.15;}
+#heartpair-motion .hm-playing .hm-heart {animation:hm-double 1.65s ease-out;}
+#heartpair-motion .hm-playing .hm-ring-a {animation:hm-wave 1.35s ease-out;}
+#heartpair-motion .hm-playing .hm-ring-b {animation:hm-wave 1.32s .22s ease-out both;}
+#heartpair-motion .hm-playing .hm-message {animation:hm-ink 1.75s ease both;}
+#heartpair-motion .hm-orbit {position:absolute;top:42px;left:18%;width:64%;height:35px;border-top:2px dotted #d987a4;border-radius:50%;transform:rotate(-5deg);opacity:.55;}
+#heartpair-motion .hm-lover {font-size:48px;top:34px;transform:translate(var(--from),0) rotate(var(--tilt));}
+#heartpair-motion .hm-one {--from:-65px;--via:-40px;--land:-10px;--tilt:-13deg;color:#ac365c;}
+#heartpair-motion .hm-two {--from:65px;--via:40px;--land:10px;--tilt:13deg;color:#e98da9;}
+#heartpair-motion .hm-playing .hm-lover {animation:hm-meeting 2.25s ease-in-out;}
+#heartpair-motion .hm-playing .hm-meet .hm-message {animation:hm-meet-words 2.25s ease both;}
+#heartpair-motion .hm-envelope {position:absolute;top:64px;left:50%;width:106px;height:59px;margin-left:-53px;background:#dc8fa2;border-radius:5px;box-shadow:0 5px 9px #8c3b5120;perspective:300px;}
+#heartpair-motion .hm-flap,#heartpair-motion .hm-pocket {position:absolute;inset:0;border-radius:4px;}
+#heartpair-motion .hm-flap {z-index:3;transform-origin:top;background:#efa9b8;clip-path:polygon(0 0,100% 0,100% 5%,50% 72%,0 5%);}
+#heartpair-motion .hm-pocket {z-index:2;background:linear-gradient(135deg,#f3bac6,#e28fa6);clip-path:polygon(0 0,50% 57%,100% 0,100% 100%,0 100%);}
+#heartpair-motion .hm-seal {position:absolute;z-index:4;left:43px;top:26px;width:20px;height:20px;border-radius:50%;background:#a93e61;color:#ffe0e7;font:normal 13px/20px Georgia,serif;box-shadow:0 1px 2px #a0496044;}
+#heartpair-motion .hm-paper {position:absolute;z-index:1;inset:2px 7px auto;height:52px;padding:2px 0;box-sizing:border-box;border-radius:3px;opacity:0;background:#fffaf1;border:1px solid #ebd1c1;color:var(--berry);font:500 17px/1.2 "Kaiti","STKaiti",serif;letter-spacing:.07em;}
+#heartpair-motion .hm-paper small {display:block;font:normal 14px/1.3 Georgia,serif;color:#ce698c;}
+#heartpair-motion .hm-playing .hm-flap {animation:hm-open 2.8s ease both;}
+#heartpair-motion .hm-playing .hm-seal {animation:hm-seal-away 2.8s ease both;}
+#heartpair-motion .hm-playing .hm-paper {animation:hm-letter-rise 2.8s ease both;}
+@keyframes hm-double {0%,52%,100%{transform:scale(1)}12%{transform:scale(1.22)}24%{transform:scale(.95)}37%{transform:scale(1.14)}}
+@keyframes hm-wave {0%{transform:scale(.60);opacity:.75}90%,100%{transform:scale(1.7);opacity:0}}
+@keyframes hm-ink {0%,12%{opacity:0;transform:translateY(8px)}32%,76%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-6px)}}
+@keyframes hm-meeting {0%,100%{transform:translate(var(--from),0) rotate(var(--tilt))}25%{transform:translate(var(--via),-15px) rotate(var(--tilt))}48%,77%{transform:translate(var(--land),0) rotate(0) scale(1.08)}}
+@keyframes hm-meet-words {0%,35%{opacity:0;transform:translateY(5px)}49%,82%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-3px)}}
+@keyframes hm-open {0%,100%{transform:rotateX(0);z-index:3}23%,80%{transform:rotateX(166deg);z-index:0}}
+@keyframes hm-seal-away {0%,100%{opacity:1}12%,88%{opacity:0}}
+@keyframes hm-letter-rise {0%,9%,100%{opacity:0;transform:translateY(0)}18%{opacity:1}38%,78%{opacity:1;transform:translateY(-43px)}91%{opacity:0;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+  #heartpair-motion .hm-playing * {animation:none !important;}
+  #heartpair-motion .hm-playing .hm-message {opacity:1;}
+  #heartpair-motion .hm-playing .hm-paper {opacity:1;transform:translateY(-43px);}
+  #heartpair-motion .hm-playing .hm-seal {opacity:0;}
+  #heartpair-motion .hm-playing .hm-flap {z-index:0;transform:rotateX(166deg);}
+  #heartpair-motion .hm-playing .hm-lover {transform:translateX(var(--land));}
+}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('heartpair-motion');
+  root.querySelectorAll('.hm-panel').forEach(panel => {
+    const button=panel.querySelector('button');
+    const status=document.createElement('span');
+    status.className='sr-only'; status.setAttribute('role','status'); panel.append(status);
+    let end;
+    button.addEventListener('click',() => {
+      clearTimeout(end); panel.classList.remove('hm-playing'); void panel.offsetWidth;
+      panel.classList.add('hm-playing'); status.textContent='我在想你';
+      end=setTimeout(()=>{panel.classList.remove('hm-playing');status.textContent='';},2850);
+    });
+  });
+})();
+</script>
+<p class="privacy">此处点按只演示动效。</p></main>
+<script>
+(() => {
+  const buttons=[...document.querySelectorAll('.choices button')];
+  const variants=[...document.querySelectorAll('#heartpair-motion > section')];
+  buttons.forEach((button,i)=>{
+    const id='motion-'+i;
+    variants[i].id=id;
+    variants[i].setAttribute('aria-label',button.textContent);
+    button.setAttribute('aria-controls',id);
+    button.addEventListener('click',()=>{
+      buttons.forEach((item,n)=>{
+        item.setAttribute('aria-pressed',String(n===i));
+        variants[n].hidden=n!==i;
+      });
+    });
+  });
+})();
+</script></body></html>
