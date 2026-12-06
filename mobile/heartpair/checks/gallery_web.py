@@ -11,6 +11,48 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[3]
 GAME = "https://lexstark335-ctrl.github.io/NFS-sunset-nextV2/"
 
+def exercise_motion(page, reduce):
+    page.emulate_media(reduced_motion="reduce" if reduce else "no-preference")
+    panel = page.locator("#heartpair-motion")
+    assert panel.is_hidden()
+    page.evaluate("updateHeartPairStatus('等待回执', false)")
+    assert page.evaluate("""() => {
+        const tap = new MouseEvent('click', {bubbles: true, cancelable: true});
+        document.querySelector('#heartbeat-button').dispatchEvent(tap);
+        return tap.defaultPrevented;
+    }""")
+    assert panel.is_hidden(), "a disabled tap must not start the native effect"
+    page.evaluate("playHeartEffect(-1)")
+    assert panel.is_hidden()
+    # Native picks with replacement. Drive the private album's three rendering paths
+    # directly, including a consecutive identical pick, without relying on random luck.
+    for index in (2, 2, 0, 1):
+        slug = ("pulse", "meet", "letter")[index]
+        label = ("心跳涟漪", "双心相遇", "粉色情书")[index]
+        page.evaluate("(index) => playHeartEffect(index)", index)
+        assert panel.get_attribute("data-effect") == slug
+        scene = panel.locator(".hm-playing > .hm-scene")
+        assert scene.count() == 1 and scene.is_visible()
+        assert scene.locator(".hm-message").text_content() == "想你"
+        assert label in panel.get_by_role("status").text_content()
+        count = scene.evaluate("""el => {
+            const animations = el.getAnimations({subtree: true});
+            for (const a of animations) {
+                a.pause();
+                a.currentTime = Number(el.dataset.duration) * 0.55;
+            }
+            return animations.length;
+        }""")
+        assert count == 0 if reduce else count > 0
+        assert float(scene.locator(".hm-message").evaluate("el => getComputedStyle(el).opacity")) > 0.9
+        assert page.locator("#heartbeat-status").inner_text() == "等待回执"
+    page.evaluate("updateHeartPairStatus('对方应用已收到', true)")
+    assert panel.get_attribute("data-effect") == "meet", "receipt updates should not replay the animation"
+    page.clock.fast_forward(5000)
+    assert panel.is_hidden() and panel.locator(".hm-scene").count() == 0
+    print("PASS three send effects, same choice twice, disabled tap, receipts, cleanup, reduced motion:", reduce)
+
+
 def exercise(browser, bundled, zone):
     context = browser.new_context(
         viewport={"width": 360, "height": 780}, has_touch=True, timezone_id=zone,
@@ -53,11 +95,14 @@ def exercise(browser, bundled, zone):
         if bundled:
             assert page.locator("#heartbeat-button").get_attribute("href") == "./heart"
             assert page.locator("#pair-link").is_visible()
+            exercise_motion(page, reduce=zone == "America/Los_Angeles")
             page.evaluate("updateHeartPairStatus('对方应用已收到', true)")
             assert "已收到" in page.locator("#heartbeat-status").inner_text()
         else:
             assert page.locator("#heartbeat-button").get_attribute("href").startswith("intent://lexstark335-ctrl.github.io/NFCbracelet/")
             assert page.locator("#install-link").is_visible()
+            assert page.evaluate("typeof window.playHeartEffect") == "undefined"
+            assert page.locator("#heartpair-motion").count() == 0
         assert not errors, errors
         print("PASS", zone, "APK" if bundled else "website", "five photos, subpaths, Beijing midnight, gallery actions")
     finally:

@@ -160,19 +160,21 @@ class Phone:
                 if matches and bounds and 20 < bounds[1] < 1565:
                     if click:
                         self.sh("input", "tap", str(bounds[0]), str(bounds[1]))
-                    return
+                    return bounds
             start, end = ("1250", "590") if forward else ("520", "1210")
             self.sh("input", "swipe", "417", start, "417", end, "275")
         raise CheckFailure(self.serial + " cannot find album item " + text + " — " + " | ".join(self.last_labels))
 
     def settings(self):
-        if self.find(ident="copy") is None:
+        if self.find(ident="screen") is None and self.find(ident="copy") is None:
             self.web_item("配对与接收", click=True)
             wait_for("pairing settings failed to open", lambda: self.find(ident="copy") is not None)
 
     def album(self):
         if self.find(ident="back_home") is not None:
             self.tap("back_home")
+        elif self.find(ident="screen") is not None:
+            self.web_item("返回相册", click=True, exact=True)
 
     def capture_album(self, name):
         png = subprocess.check_output(["adb", "-s", self.serial, "exec-out", "screencap", "-p"], timeout=20)
@@ -378,6 +380,33 @@ class Phone:
         if not self.notification(1):
             raise CheckFailure(self.serial + " receiver service notification disappeared after HOME + lock")
 
+    def motor_events(self):
+        history = self.sh("dumpsys", "vibrator_manager")
+        return {line.strip() for line in history.splitlines()
+                if PACKAGE in line and "usage: NOTIFICATION" in line
+                and re.search(r"\|\s*effect\s*\|\s*finished\s*\|", line)}
+
+    def expect_motor(self, before, direct):
+        # API 35 records the origin, usage and played steps of a completed vibration.
+        origin = PACKAGE + " (uid=" if direct else "Notification (" + PACKAGE
+        pulse = "Step=400ms" if direct else "Step=240ms"
+        wait_for("OS vibrator history lacks " + origin + " " + pulse, lambda: any(
+            origin in event and pulse in event for event in self.motor_events() - before), timeout=15)
+        time.sleep(0.7)
+        events = self.motor_events() - before
+        assert len(events) == 1, "Expected one notification vibration: " + str(events)
+        print("PASS OS vibrator service:", next(iter(events)), flush=True)
+
+    def enable_compatibility(self):
+        self.settings()
+        self.web_item("兼容振动（仅振动）", click=True, exact=True)
+        mode = self.find(ident="compat_vibration")
+        assert mode is not None and mode.get("checked") == "true"
+        before = self.motor_events()
+        self.web_item("测试本机振动", click=True, exact=True)
+        self.expect_motor(before, direct=True)
+        self.web_item("返回相册", click=True, exact=True)
+
     def vibration_evidence(self):
         # Android versions differ in how much virtual vibrator history the HAL exposes.
         # Store OS diagnostics independently of receipt/ack assertions.
@@ -401,9 +430,23 @@ class Phone:
         wait_for(self.serial + " failed to unlock local test PIN", lambda: not self.is_locked())
         self.open()
 
-    def send(self):
-        self.album()
-        self.web_item("心动", click=True, exact=True)
+    def send(self, accepted=True, from_pairing=False):
+        if from_pairing:
+            self.settings()
+            xy = self.web_item("心动 💓", exact=True)
+        else:
+            self.album()
+            xy = self.web_item("心动", exact=True)
+        expectation = "accepted" if accepted else "rejected"
+        # uiautomator dump waits for an idle screen and can miss a 3 s transient.
+        # A separate self-targeting test APK samples accessibility during the actual tap.
+        result = self.sh("am", "instrument", "-w", "-r", "-e", "x", str(xy[0]),
+                         "-e", "y", str(xy[1]), "-e", "expect", expectation,
+                         "io.sunset.heartprobe/.EffectProbe", timeout=25)
+        match = re.search(r"heart_probe=(accepted/(?:心跳涟漪|双心相遇|粉色情书)|rejected/no effect)", result)
+        if not match or not match[1].startswith(expectation + "/"):
+            raise CheckFailure("Unexpected sender animation: " + result)
+        print("PASS sender UI:", self.serial, match[1], flush=True)
 
     def ack(self):
         self.settings()
@@ -449,6 +492,8 @@ def perform(args):
         if os.environ.get("HEARTPAIR_VERIFY_DOMAIN") == "1":
             a.verify_live_domain()
             record("Android verified the public domain and opened the original HTTPS URL with no package specified")
+        a.send(accepted=False)
+        record("unpaired tap opened pairing without an animated send")
         a_code, b_code = parallel(a.own_code, b.own_code)
         if a_code == b_code:
             raise CheckFailure("two installations produced the same public code")
@@ -462,10 +507,10 @@ def perform(args):
         b.open()
         b.settings()
         if not b.text("pair_note").startswith("已在本机配对"):
-            raise CheckFailure("upgrading 1.2 lost the stored pairing")
+            raise CheckFailure("upgrading 1.3 lost the stored pairing")
         if b.text("listen") == "开启接收":
             b.enable()
-        record("1.2 upgraded in place and retained the existing partner and notification permission")
+        record("1.3 upgraded in place and retained the existing partner and notification permission")
         try:
             parallel(a.connected, b.connected)
             record("both APKs connected to their public relay subscriptions")
@@ -474,12 +519,16 @@ def perform(args):
             print("Public subscription check:", exc, "— attempting actual locked-device send", flush=True)
         if a.notification(2) or b.notification(2):
             raise CheckFailure("unexpected pre-existing heartbeat notification")
+        b.enable_compatibility()
+        record("receiver compatibility self-test requested one system notification-usage pulse")
         b.lock_in_background()
+        b_before = b.motor_events()
         a.send()
         try:
             wait_for("B did not post a heartbeat notification while locked", lambda: b.notification(2), 65)
         except CheckFailure as exc:
             raise CheckFailure(str(exc) + " — sender UI: " + a.text("status")) from exc
+        b.expect_motor(b_before, direct=True)
         b.vibration_evidence()
         if not b.is_locked():
             raise CheckFailure("B keyguard was unlocked before receipt")
@@ -487,7 +536,7 @@ def perform(args):
         record("A to B: HOME then screen-off/PIN-locked B posted heartbeat notification; A received app acknowledgement")
         b.unlock()
         a.pause()
-        b.send()
+        b.send(from_pairing=True)
         b.settings()
         wait_for("paused test requires a relay-accepted send", lambda: "已提交" in b.text("status"))
         a.assert_no_heart(5)
@@ -500,8 +549,10 @@ def perform(args):
             raise CheckFailure("resumed A acknowledged a message sent during pause")
         record("paused A neither notified nor acknowledged, including after explicitly resuming")
         a.lock_in_background()
+        a_before = a.motor_events()
         b.send()
         wait_for("A did not post a heartbeat notification while locked", lambda: a.notification(2), 65)
+        a.expect_motor(a_before, direct=False)
         a.vibration_evidence()
         if not a.is_locked():
             raise CheckFailure("A keyguard was unlocked before receipt")

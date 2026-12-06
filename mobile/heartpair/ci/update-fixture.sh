@@ -24,3 +24,17 @@ remote=/data/local/tmp/heartpair-release-check.jar
 adb -s emulator-5554 push "$scratch/check-dex.jar" "$remote" >/dev/null
 adb -s emulator-5554 shell chmod 444 "$remote"
 adb -s emulator-5554 shell "CLASSPATH=$remote app_process /system/bin io.sunset.heartpair.ReleaseCheck"
+
+# Self-targeting instrumentation can read Android's active accessibility tree without modifying the release APK.
+probe="$project/ci/effect-probe"
+mkdir -p "$scratch/probe-classes" "$scratch/probe-dex"
+"$sdk/aapt2" link -I "$platform" --manifest "$probe/AndroidManifest.xml" -o "$scratch/probe-base.apk"
+javac --release 8 -encoding UTF-8 -cp "$platform" -d "$scratch/probe-classes" "$probe/EffectProbe.java"
+jar cf "$scratch/probe-classes.jar" -C "$scratch/probe-classes" .
+"$sdk/d8" --release --min-api 26 --lib "$platform" --output "$scratch/probe-dex" "$scratch/probe-classes.jar"
+(cd "$scratch/probe-dex" && zip -q -0 "$scratch/probe-base.apk" classes.dex)
+"$sdk/zipalign" -f 4 "$scratch/probe-base.apk" "$scratch/probe-aligned.apk"
+"$sdk/apksigner" sign --ks "$scratch/fixture.p12" --ks-pass pass:android --out "$scratch/probe.apk" "$scratch/probe-aligned.apk"
+for serial in emulator-5554 emulator-5556; do
+  adb -s "$serial" install --no-streaming -r "$scratch/probe.apk"
+done
