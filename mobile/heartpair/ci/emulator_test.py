@@ -200,6 +200,58 @@ class Phone:
             self.sh("svc", "wifi", "enable")
             self.sh("svc", "data", "enable")
 
+    def check_update_button(self):
+        self.settings()
+        self.web_item("检查更新", click=True, exact=True)
+
+    def update_fixture(self, fixture):
+        self.prepare(fixture)
+        try:
+            wait_for("foreground did not discover a newer public version",
+                     lambda: self.find(ident="update_banner") is not None, timeout=35)
+            banner = self.text("update_banner")
+            version = re.fullmatch(r"发现新版本 ([0-9.]+) · 查看更新", banner)
+            assert version, banner
+            self.tap("update_banner")
+            self.web_item("当前版本 0.1")
+            self.web_item("下载更新")
+            message = self.text("message")
+            assert "当前版本 0.1" in message and message.replace("当前版本 0.1", "").strip(), message
+            self.capture_album("in-app-update-offer")
+            self.tap(text="稍后")
+            self.sh("svc", "wifi", "disable")
+            self.sh("svc", "data", "disable")
+            try:
+                self.sh("am", "force-stop", PACKAGE)
+                self.open()
+                assert self.text("update_banner") == banner
+                self.check_update_button()
+                wait_for("offline manual check did not explain the network error",
+                         lambda: self.find(text="暂时无法检查更新") is not None, timeout=25)
+                self.tap(text="关闭")
+            finally:
+                self.sh("svc", "wifi", "enable")
+                self.sh("svc", "data", "enable")
+            self.key("KEYCODE_BACK")
+            self.web_item("我们的合照")
+            self.tap("update_banner")
+            self.tap(text="下载更新")
+            # Android logs the result of resolving the browser intent even on a browserless AOSP image.
+            log = self.adb("logcat", "-d", "-s", "ActivityTaskManager:I")
+            assert "android.intent.action.VIEW" in log and "github.com" in log, "No external GitHub VIEW intent"
+            return version.group(1)
+        finally:
+            self.adb("uninstall", PACKAGE)
+
+    def installed_update_check(self):
+        self.check_update_button()
+        wait_for("manual check did not show the installed release status",
+                 lambda: any(x in self.last_labels for x in ("已是最新版本", "当前版本已领先"))
+                 if self.ui() else False, timeout=30)
+        self.capture_album("in-app-version-status")
+        self.tap(text="知道了")
+        self.key("KEYCODE_BACK")
+
     def bracelet_links(self):
         url = "https://lexstark335-ctrl.github.io/NFCbracelet/"
         for action in ("android.intent.action.VIEW", "android.nfc.action.NDEF_DISCOVERED"):
@@ -385,7 +437,11 @@ def perform(args):
     try:
         report["host_public_relay"] = relay_probe()
         print("Runner relay probe:", report["host_public_relay"], flush=True)
+        offered = a.update_fixture(args.update_fixture)
+        record("older version automatically offered real release " + offered + " with notes, download, dismiss and offline recovery")
         parallel(lambda: a.prepare(args.apk), lambda: b.prepare(args.previous_apk))
+        a.installed_update_check()
+        record("manual check on the signed APK reported its version without offering a downgrade")
         a.album_checks()
         record("fresh offline gallery showed the original photo, gallery controls and Beijing dates")
         a.bracelet_links()
@@ -406,10 +462,10 @@ def perform(args):
         b.open()
         b.settings()
         if not b.text("pair_note").startswith("已在本机配对"):
-            raise CheckFailure("upgrading 1.0 lost the stored pairing")
+            raise CheckFailure("upgrading 1.2 lost the stored pairing")
         if b.text("listen") == "开启接收":
             b.enable()
-        record("1.0 upgraded in place and retained the existing partner and notification permission")
+        record("1.2 upgraded in place and retained the existing partner and notification permission")
         try:
             parallel(a.connected, b.connected)
             record("both APKs connected to their public relay subscriptions")
@@ -467,6 +523,7 @@ def perform(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--update-fixture", type=Path, required=True)
     parser.add_argument("--apk", type=Path, required=True)
     parser.add_argument("--previous-apk", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, required=True)
