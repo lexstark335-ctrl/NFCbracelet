@@ -22,6 +22,8 @@ import android.widget.TextView;
 import android.widget.Switch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadLocalRandom;
 
 public final class MainActivity extends Activity implements SharedPreferences.OnSharedPreferenceChangeListener {
     private static final int ASK_NOTIFICATIONS = 31;
@@ -135,7 +137,7 @@ public final class MainActivity extends Activity implements SharedPreferences.On
     }
 
     @Override protected void onPause() {
-        gallery.onPause();
+        album.pause();
         super.onPause();
     }
 
@@ -245,27 +247,37 @@ public final class MainActivity extends Activity implements SharedPreferences.On
     }
 
     private void sendHeart() {
+        if (!send.isEnabled()) return;
         try {
             final Protocol.Session session = device.session();
             final String id = device.beginSend(session);
             if (id == null) return;
             final long time = Device.now();
             problem.setText("");
-            SENDER.execute(() -> {
-                boolean accepted = false;
-                try {
-                    if (device.currentPair(session) && Device.now() <= time + Protocol.TTL_SECONDS) {
-                        Relay.publish(session.sendTopic, session.encode("H", id, time));
-                        accepted = true;
-                    }
-                } catch (Exception unavailable) { /* UI reports the relay result below. */ }
-                device.sendResult(session, id, accepted);
-            });
+            try {
+                SENDER.execute(() -> publishHeart(session, id, time));
+            } catch (RejectedExecutionException unavailable) {
+                device.sendResult(session, id, false);
+                throw unavailable;
+            }
+            if (pairing.getVisibility() == View.VISIBLE) showPairing(false);
+            album.playHeartEffect(ThreadLocalRandom.current().nextInt(3));
             render();
         } catch (Exception failure) {
             problem.setText("未能发送，请再试一次。");
             album.showStatus("未能发送，请再试一次。", true);
         }
+    }
+
+    private void publishHeart(Protocol.Session session, String id, long time) {
+        boolean accepted = false;
+        try {
+            if (device.currentPair(session) && Device.now() <= time + Protocol.TTL_SECONDS) {
+                Relay.publish(session.sendTopic, session.encode("H", id, time));
+                accepted = true;
+            }
+        } catch (Exception unavailable) { /* UI reports the relay result below. */ }
+        device.sendResult(session, id, accepted);
     }
 
     void render() {

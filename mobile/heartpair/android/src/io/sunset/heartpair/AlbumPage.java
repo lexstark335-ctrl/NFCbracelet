@@ -21,6 +21,7 @@ final class AlbumPage extends WebViewClient {
     private final MainActivity activity;
     private final WebView view;
     private boolean ready;
+    private int pendingEffect = -1;
     private String lastState;
 
     AlbumPage(MainActivity activity, WebView view) {
@@ -75,7 +76,10 @@ final class AlbumPage extends WebViewClient {
     @Override public void onPageFinished(WebView source, String url) {
         ready = HOME.equals(url);
         lastState = null;
-        if (ready) activity.render();
+        if (ready) {
+            activity.render();
+            displayPendingEffect();
+        }
     }
 
     void showStatus(String message, boolean enabled) {
@@ -85,6 +89,23 @@ final class AlbumPage extends WebViewClient {
             lastState = args;
             view.evaluateJavascript("window.updateHeartPairStatus && window.updateHeartPairStatus(" + args + ")", null);
         }
+    }
+
+    void playHeartEffect(int index) {
+        pendingEffect = index;
+        displayPendingEffect();
+    }
+
+    private void displayPendingEffect() {
+        if (pendingEffect < 0 || !ready || !HOME.equals(view.getUrl())) return;
+        int index = pendingEffect;
+        pendingEffect = -1;
+        view.evaluateJavascript("window.playHeartEffect && window.playHeartEffect(" + index + ")", null);
+    }
+
+    void pause() {
+        pendingEffect = -1;
+        view.onPause();
     }
 
     void resume() {

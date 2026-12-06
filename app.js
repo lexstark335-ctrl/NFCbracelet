@@ -146,6 +146,52 @@ function initPhotoGallery() {
   updatePosition();
 }
 
+function initNativeHeartEffects(status) {
+  const arts = document.querySelectorAll("template.heart-effect-art");
+  const panel = document.createElement("div");
+  panel.id = "heartpair-motion";
+  panel.hidden = true;
+  status.after(panel);
+
+  const player = document.createElement("div");
+  player.className = "hm-playing";
+  panel.appendChild(player);
+  const announcement = document.createElement("span");
+  announcement.className = "heart-effect-announcement";
+  announcement.setAttribute("role", "status");
+  announcement.setAttribute("aria-atomic", "true");
+  panel.appendChild(announcement);
+  let timer;
+
+  function stop() {
+    window.clearTimeout(timer);
+    panel.hidden = true;
+    panel.removeAttribute("data-effect");
+    player.textContent = "";
+    announcement.textContent = "";
+  }
+
+  // Native supplies one choice per accepted send. Rendering and the delivery receipt are independent.
+  window.playHeartEffect = (index) => {
+    if (!Number.isInteger(index) || index < 0 || index >= arts.length) return;
+    window.clearTimeout(timer);
+    const template = arts[index];
+    player.textContent = "";
+    player.appendChild(template.content.cloneNode(true));
+    panel.dataset.effect = template.dataset.effect;
+    panel.hidden = false;
+    announcement.textContent = template.dataset.label + "，想你";
+    const box = panel.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > window.innerHeight) panel.scrollIntoView({block: "nearest"});
+    timer = window.setTimeout(stop, Number(player.firstElementChild.dataset.duration));
+  };
+
+  window.addEventListener("pagehide", stop);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stop();
+  });
+}
+
 function initHeartbeat() {
   const button = document.querySelector("#heartbeat-button");
   if (!button) return;
@@ -155,7 +201,9 @@ function initHeartbeat() {
   let animation;
 
   const label = document.querySelector("#heart-label");
-  if (window.location.origin === "https://appassets.androidplatform.net") {
+  const nativeAlbum = window.location.origin === "https://appassets.androidplatform.net";
+  if (nativeAlbum) {
+    initNativeHeartEffects(status);
     label.textContent = "心动";
     button.href = "./heart";
     document.querySelector("#pair-link").hidden = false;
@@ -177,7 +225,7 @@ function initHeartbeat() {
       event.preventDefault();
       return;
     }
-    if (!reducedMotion.matches && typeof icon.animate === "function") {
+    if (!nativeAlbum && !reducedMotion.matches && typeof icon.animate === "function") {
       if (animation) animation.cancel();
       animation = icon.animate(
         [
