@@ -35,4 +35,6 @@ python -m http.server 8000 --bind 127.0.0.1
 
 部署成功后，从 **Settings → Pages → Visit site** 打开站点，复制实际可从手机访问的 HTTPS 地址。在 NFC Tools 中选择 **Write → Add a record → URL / URI**，填入这一条网址并写到贴纸。用手机碰手链，打开提示，实测照片、日期和赛车入口。
 
-已写入 `https://lexstark335-ctrl.github.io/NFCbracelet/` 的标签可直接沿用。安装新版后使用系统的受支持链接打开相册。域名关联所需的文件和验证方法见[安卓说明](./mobile/heartpair/README.md#让原网址打开-app)。
+已写入 `https://lexstark335-ctrl.github.io/NFCbracelet/` 的标签可以原样使用。安装 1.1 后，开启系统的「打开支持的链接」，碰手链即可进入相册；如系统先弹出打开提示，点提示进入。未安装 App 的手机可用浏览器查看同一相册。网页与 App 中的今天、纪念天数和周年倒计时均按北京时间零点更新。
+
+账号站点根目录发布了签名关联文件。维护和排查时，可从这两个入口核对。[线上 assetlinks.json](https://lexstark335-ctrl.github.io/.well-known/assetlinks.json) · [安卓验证步骤](./mobile/heartpair/README.md#让原网址打开-app)
