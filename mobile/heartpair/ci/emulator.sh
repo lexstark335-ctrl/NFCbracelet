@@ -78,8 +78,8 @@ for index in 0 1; do
   echo "$serial booted"
 done
 bash "$script_dir/update-fixture.sh" "$work/update-test"
-previous="$work/HeartPair-1.3.apk"
+previous="$work/HeartPair-1.4.apk"
 curl --fail --location --silent --show-error --retry 3 \
-  "https://github.com/lexstark335-ctrl/NFCbracelet/releases/download/heartpair-v1.3/HeartPair.apk" -o "$previous"
-echo "ffaa9db25f2fc47e02150041cf13e1d1ab9ff965813450a721233d4338ef8a01  $previous" | sha256sum --check
+  "https://github.com/lexstark335-ctrl/NFCbracelet/releases/download/heartpair-v1.4/HeartPair.apk" -o "$previous"
+echo "da29639f772e7c88c485d28caced105b6df3f679d8bd3f1dd8f8f6a8e6c8b8c1  $previous" | sha256sum --check
 python3 -u "$script_dir/emulator_test.py" --update-fixture "$work/update-test/fixture.apk" --apk "$apk" --previous-apk "$previous" --evidence "$evidence" 2>&1 | tee "$evidence/test.log"

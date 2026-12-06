@@ -206,18 +206,18 @@ function initHeartbeat() {
     initNativeHeartEffects(status);
     label.textContent = "心动";
     button.href = "./heart";
+    document.querySelector("#open-app-help").hidden = true;
     document.querySelector("#pair-link").hidden = false;
     window.updateHeartPairStatus = (message, enabled) => {
       status.textContent = message;
       button.setAttribute("aria-disabled", String(!enabled));
     };
-  } else if (/Android/i.test(navigator.userAgent)) {
-    const download = "https://lexstark335-ctrl.github.io/NFCbracelet/downloads/HeartPair.apk";
-    button.href = "intent://lexstark335-ctrl.github.io/NFCbracelet/#Intent;scheme=https;" +
-      "package=io.sunset.heartpair;S.browser_fallback_url=" + encodeURIComponent(download) + ";end";
-    document.querySelector("#install-link").hidden = false;
-  } else {
-    label.textContent = "下载心动安卓 App";
+  } else if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints === 0 && window.matchMedia("(pointer: fine)").matches &&
+       /Windows NT|Macintosh|X11/.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent))) {
+    button.href = "./open-app/";
+    label.textContent = "安卓 App 使用说明";
+    document.querySelector("#open-app-help").hidden = true;
   }
 
   button.addEventListener("click", (event) => {

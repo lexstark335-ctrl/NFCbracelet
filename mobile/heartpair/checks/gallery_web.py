@@ -4,12 +4,17 @@ import mimetypes
 import os
 from pathlib import Path
 import shutil
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
 GAME = "https://lexstark335-ctrl.github.io/NFS-sunset-nextV2/"
+HOST = "lexstark335-ctrl.github.io"
+HELP = f"https://{HOST}/NFCbracelet/open-app/"
+FALLBACK = ";package=io.sunset.heartpair;S.browser_fallback_url=" + quote(HELP, safe="") + ";end"
+APP_INTENT = "intent://album/open#Intent;scheme=heartpair" + FALLBACK
+LEGACY_INTENT = f"intent://{HOST}/NFCbracelet/index.html#Intent;scheme=https" + FALLBACK
 
 def exercise_motion(page, reduce):
     page.emulate_media(reduced_motion="reduce" if reduce else "no-preference")
@@ -67,6 +72,8 @@ def exercise(browser, bundled, zone):
             if not bundled:
                 path = path.removeprefix("/NFCbracelet")
             file = ROOT / (path.lstrip("/") or "index.html")
+            if file.is_dir():
+                file = file / "index.html"
             if file.is_file():
                 route.fulfill(path=str(file), content_type=mimetypes.guess_type(file)[0] or "application/octet-stream")
             else:
@@ -95,14 +102,20 @@ def exercise(browser, bundled, zone):
         if bundled:
             assert page.locator("#heartbeat-button").get_attribute("href") == "./heart"
             assert page.locator("#pair-link").is_visible()
+            assert page.locator("#open-app-help").is_hidden()
             exercise_motion(page, reduce=zone == "America/Los_Angeles")
             page.evaluate("updateHeartPairStatus('对方应用已收到', true)")
             assert "已收到" in page.locator("#heartbeat-status").inner_text()
         else:
-            assert page.locator("#heartbeat-button").get_attribute("href").startswith("intent://lexstark335-ctrl.github.io/NFCbracelet/")
-            assert page.locator("#install-link").is_visible()
+            assert page.locator("#heartbeat-button").get_attribute("href") == APP_INTENT
+            assert page.locator("#open-app-help").is_visible()
             assert page.evaluate("typeof window.playHeartEffect") == "undefined"
             assert page.locator("#heartpair-motion").count() == 0
+            page.locator("#open-app-help").click()
+            assert page.url == HELP
+            assert page.locator("#direct-app-link").get_attribute("href") == "heartpair://album/open"
+            assert page.locator("#legacy-app-link").get_attribute("href") == LEGACY_INTENT
+            assert page.locator("#install-link").evaluate("a => a.href") == f"https://{HOST}/NFCbracelet/downloads/HeartPair.apk"
         assert not errors, errors
         print("PASS", zone, "APK" if bundled else "website", "five photos, subpaths, Beijing midnight, gallery actions")
     finally:

@@ -39,6 +39,8 @@ App 1.4 每次开始发送心动时，发送方都会看到「想你」。手机
 
 NFC Tools 的记录类型选「URL / URI」，网址是 `https://lexstark335-ctrl.github.io/NFCbracelet/`。已经写入的标签可以继续使用。App 包名为 `io.sunset.heartpair`。安装并启用受支持链接后，安卓可打开 App 相册。未安装时，同一网址可以在浏览器查看。
 
+从 1.5 开始，网页的「用 App 发心动」还可通过 `heartpair://album/open` 进入相册。系统若询问是否打开「两个人的心动」，请选择打开。在 App 的相册中点「心动 💓」才会发送。
+
 App 的网址过滤器限于纪念页首页，并兼容旧版安卓的 NFC NDEF 网址分发。安卓部分版本会先显示「打开链接」提示。如果手机仍打开浏览器，可在系统的「应用 → 两个人的心动 → 默认打开／打开支持的链接」中查看该域名的状态。
 
 域名管理员应将[关联文件](./app-links/assetlinks.json)放在用户站点 `lexstark335-ctrl.github.io` 根目录的 `.well-known/assetlinks.json`，同时保留已有的其他应用声明。该地址应直接返回 HTTP 200 和 JSON。命令行可用 `adb shell pm verify-app-links --re-verify io.sunset.heartpair` 发起复核，稍后用 `adb shell pm get-app-links io.sunset.heartpair` 查看系统是否将域名标为 `verified`。

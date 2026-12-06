@@ -262,12 +262,19 @@ class Phone:
             if "Error" in launch or "unable to resolve" in launch:
                 raise CheckFailure("bracelet dispatch failed for " + action)
             self.web_item("我们的合照")
-        for sibling in ("https://lexstark335-ctrl.github.io/NFS-sunset-nextV2/",
+        self.settings()
+        launch = self.sh("am", "start", "-W", "-a", "android.intent.action.VIEW",
+                         "-c", "android.intent.category.BROWSABLE", "-d", "heartpair://album/open")
+        if PACKAGE not in launch:
+            raise CheckFailure("private album link did not open HeartPair: " + launch)
+        self.web_item("我们的合照")
+        for sibling in ("heartpair://album/send", "heartpair://other/open",
+                        "https://lexstark335-ctrl.github.io/NFS-sunset-nextV2/",
                         url + "downloads/HeartPair.apk"):
             matches = self.sh("cmd", "package", "query-activities", "--brief", "-a",
                               "android.intent.action.VIEW", "-d", sibling, "-p", PACKAGE)
             if PACKAGE + "/" in matches:
-                raise CheckFailure("album claimed another project's link or an APK download")
+                raise CheckFailure("album claimed an unrelated URL: " + sibling)
 
     def verify_live_domain(self):
         host = "lexstark335-ctrl.github.io"
@@ -488,7 +495,7 @@ def perform(args):
         a.album_checks()
         record("fresh offline gallery showed the original photo, gallery controls and Beijing dates")
         a.bracelet_links()
-        record("HTTPS VIEW and legacy NFC intents opened the gallery; game and APK URLs were excluded")
+        record("HTTPS VIEW, legacy NFC and browsable heartpair://album/open opened the gallery; unrelated URLs were excluded")
         if os.environ.get("HEARTPAIR_VERIFY_DOMAIN") == "1":
             a.verify_live_domain()
             record("Android verified the public domain and opened the original HTTPS URL with no package specified")
@@ -507,10 +514,10 @@ def perform(args):
         b.open()
         b.settings()
         if not b.text("pair_note").startswith("已在本机配对"):
-            raise CheckFailure("upgrading 1.3 lost the stored pairing")
+            raise CheckFailure("upgrading 1.4 lost the stored pairing")
         if b.text("listen") == "开启接收":
             b.enable()
-        record("1.3 upgraded in place and retained the existing partner and notification permission")
+        record("1.4 upgraded in place and retained the existing partner and notification permission")
         try:
             parallel(a.connected, b.connected)
             record("both APKs connected to their public relay subscriptions")
