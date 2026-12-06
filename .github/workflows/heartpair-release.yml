@@ -25,7 +25,12 @@ jobs:
           [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]
           tag="heartpair-v$version"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "两个人的心动 $version · Android" --notes "两部安卓手机安装同一个 APK，互换配对码并开启接收。点「心动 💓」即可向对方发出一次通知。"
+            notes="mobile/heartpair/release-notes/$version.txt"
+            if [[ ! -s "$notes" ]]; then
+              notes="$RUNNER_TEMP/heartpair-notes.txt"
+              echo "可下载新版并覆盖安装，保留已有配对。" > "$notes"
+            fi
+            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --latest --title "两个人的心动 $version · Android" --notes-file "$notes"
           fi
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/HeartPair.apk"
           curl --fail --location --silent --show-error --retry 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/public-release.apk"

@@ -35,6 +35,7 @@ public final class MainActivity extends Activity implements SharedPreferences.On
     private WebView gallery;
     private View pairing;
     private AlbumPage album;
+    private AppUpdates updates;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -60,6 +61,7 @@ public final class MainActivity extends Activity implements SharedPreferences.On
         peer = findViewById(R.id.peer);
         gallery = findViewById(R.id.gallery);
         pairing = findViewById(R.id.screen);
+        updates = new AppUpdates(this);
         album = new AlbumPage(this, gallery);
         findViewById(R.id.back_home).setOnClickListener(v -> showPairing(false));
         showPairing(saved != null && saved.getBoolean("pairing"));
@@ -110,6 +112,7 @@ public final class MainActivity extends Activity implements SharedPreferences.On
     @Override public void onStart() {
         super.onStart();
         visible = true;
+        updates.start();
         device.prefs.registerOnSharedPreferenceChangeListener(this);
         render();
     }
@@ -128,6 +131,7 @@ public final class MainActivity extends Activity implements SharedPreferences.On
 
     @Override public void onStop() {
         visible = false;
+        updates.stop();
         device.prefs.unregisterOnSharedPreferenceChangeListener(this);
         handler.removeCallbacks(tick);
         super.onStop();
