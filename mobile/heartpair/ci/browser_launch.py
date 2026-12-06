@@ -55,7 +55,7 @@ def chrome():
     adb("shell", "am", "set-debug-app", "--persistent", CHROME)
     adb("shell", "echo 'chrome --no-first-run --disable-fre --no-default-browser-check' > /data/local/tmp/chrome-command-line")
     adb("shell", "am", "force-stop", CHROME)
-    adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "about:blank", "-p", CHROME)
+    adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", SITE, "-p", CHROME)
     adb("forward", "tcp:9222", "localabstract:chrome_devtools_remote")
     deadline = time.monotonic() + 75
     while time.monotonic() < deadline:
