@@ -61,7 +61,7 @@ jobs:
       - name: Tap the website in the emulator's Chrome browser
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          HEARTPAIR_LIVE_SITE: ${{ inputs.live_site && '1' || '0' }}
+          HEARTPAIR_LIVE_SITE: '1'
         with:
           api-level: 35
           target: google_apis_playstore
